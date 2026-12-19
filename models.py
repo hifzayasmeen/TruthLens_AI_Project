@@ -1,7 +1,8 @@
 """Trained detectors: EfficientNet + XceptionNet (timm CNNs) and wav2vec2 (audio).
 Weights are produced by train.py (or copied in). Missing weights -> detector is skipped."""
 import os, numpy as np
-W = os.getenv("WEIGHTS_DIR", "weights"); _c = {}
+from pathlib import Path
+W = os.getenv("WEIGHTS_DIR", str(Path(__file__).resolve().parent / "weights")); _c = {}
 CNNS = ("efficientnet_b0", "legacy_xception")
 
 def _face(img):

@@ -1,16 +1,19 @@
-fastapi
-uvicorn
-python-multipart
-pillow
-numpy
-opencv-python-headless
-librosa
-soundfile
-reportlab
-requests
-yt-dlp
+fastapi==0.115.6
+uvicorn==0.32.1
+python-multipart==0.0.20
+pillow==12.2.0
+numpy==2.4.6
+# Keep OpenCV on 4.x: OpenCV 5 ships no Haar face cascades, which silently disables face/lip-sync checks
+opencv-python-headless==4.14.0.94
+# librosa 0.11 still falls back to audioread/ffmpeg for .m4a and video audio tracks (1.x reads only via soundfile)
+librosa==0.11.0
+soundfile==0.14.0
+reportlab==5.0.0
+requests==2.34.2
+# yt-dlp is a minimum, not a pin: sites change often and old versions stop working
+yt-dlp>=2026.12.12
 # AI models (EfficientNet, Xception, ViT, wav2vec2):
-torch
-torchvision
-timm
-transformers
+torch==2.14.1
+torchvision==0.29.2
+timm==1.0.32
+transformers==4.57.6
