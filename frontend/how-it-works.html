@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works | TruthLens AI</title>
+<meta name="description" content="The checks, models and scoring behind TruthLens AI.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('truthlens.theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="TruthLens AI home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      TruthLens <small>AI</small>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/">Analyze</a>
+      <a href="/how-it-works" aria-current="page">How it works</a>
+      <a href="/about">About</a>
+    </nav>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-pressed="false">
+      <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+      <span>Dark mode</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="intro">
+      <p class="eyebrow">Method</p>
+      <h1>How TruthLens reaches a verdict.</h1>
+      <p class="lede">Every check combines classic forensic signals with deep learning models. Each signal gets a score from
+        0 to 100 and the weighted result becomes the final probability. The report lists every signal so the verdict can be traced.</p>
+    </section>
+  </div>
+
+  <section class="band">
+    <div class="wrap" style="padding-top:56px;padding-bottom:56px">
+      <p class="eyebrow">Pipeline</p>
+      <ol class="steps">
+        <li><h3>Upload</h3><p>A file, a link or pasted text. Links are downloaded by the server with private network access blocked.</p></li>
+        <li><h3>Preprocessing</h3><p>Frames are sampled from video, audio is resampled to 16 kHz and text is pulled from PDF and Word files.</p></li>
+        <li><h3>Analysis</h3><p>Forensic checks run on every input. Trained CNN, Transformer and wav2vec2 models add their scores when loaded.</p></li>
+        <li><h3>Score and heatmap</h3><p>Signals are weighted into one probability. A heatmap or annotated text shows where the evidence is.</p></li>
+        <li><h3>Report</h3><p>The result can be downloaded as a PDF with the findings, file hash and metadata.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="section" style="border-top:0;margin-top:24px">
+      <div class="section-head">
+        <div><h2>Images</h2><p>AI generated photos, face swaps and edited pictures.</p></div>
+        <table class="plain">
+          <thead><tr><th>Check</th><th>What it looks for</th></tr></thead>
+          <tbody>
+            <tr><td>Error level analysis</td><td>The image is saved again as JPEG and compared with the original. Edited or generated regions recompress differently from the rest and show up as hot spots in the heatmap.</td></tr>
+            <tr><td>Frequency spectrum</td><td>A Fourier transform measures fine detail. Diffusion models tend to produce images with too little natural high frequency noise.</td></tr>
+            <tr><td>Metadata and Content Credentials</td><td>EXIF camera data, editing software, generator names (Midjourney, DALL-E, Firefly, Stable Diffusion) and C2PA manifests.</td></tr>
+            <tr><td>Output size</td><td>Dimensions that match common generator sizes such as 1024 x 1024.</td></tr>
+            <tr><td>Vision Transformer</td><td>A pretrained deepfake classifier (optional).</td></tr>
+            <tr><td>EfficientNet and XceptionNet</td><td>CNNs trained on FaceForensics++ and DFDC face crops (optional).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Video</h2><p>Face swaps, lip sync fakes and frame manipulation.</p></div>
+        <table class="plain">
+          <thead><tr><th>Check</th><th>What it looks for</th></tr></thead>
+          <tbody>
+            <tr><td>Frame forensics</td><td>Twelve frames spread across the clip go through the image checks. The most suspicious frame becomes the heatmap.</td></tr>
+            <tr><td>Face boundary</td><td>A swapped face is often sharper or softer than the head and background around it.</td></tr>
+            <tr><td>Temporal consistency</td><td>Irregular jumps between consecutive frames.</td></tr>
+            <tr><td>Lip sync</td><td>Movement of the mouth region is correlated with the loudness of the audio track. Low correlation suggests dubbed or generated speech.</td></tr>
+            <tr><td>CNN frame models</td><td>EfficientNet and XceptionNet on each sampled face (optional).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Audio</h2><p>Voice clones and text to speech.</p></div>
+        <table class="plain">
+          <thead><tr><th>Check</th><th>What it looks for</th></tr></thead>
+          <tbody>
+            <tr><td>Pitch flatness</td><td>Synthetic voices vary their pitch less than people do.</td></tr>
+            <tr><td>Loudness dynamics</td><td>Generated speech has unusually even loudness.</td></tr>
+            <tr><td>High frequency detail</td><td>Many voice models produce little energy above 4 kHz.</td></tr>
+            <tr><td>Mel spectrogram</td><td>Shown as the heatmap so the frequency content can be inspected.</td></tr>
+            <tr><td>wav2vec2</td><td>A speech transformer fine tuned on ASVspoof (optional).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Writing</h2><p>Essays, articles, messages, PDF and Word documents, and web pages.</p></div>
+        <table class="plain">
+          <thead><tr><th>Check</th><th>What it looks for</th></tr></thead>
+          <tbody>
+            <tr><td>Sentence burstiness</td><td>People mix short and long sentences. Language models write sentences of very similar length.</td></tr>
+            <tr><td>AI phrase markers</td><td>Words and phrases models overuse, such as "delve", "tapestry" or "it is important to note". Matches are highlighted in the result.</td></tr>
+            <tr><td>Paragraph uniformity</td><td>Paragraphs of almost equal length.</td></tr>
+            <tr><td>Formatting style</td><td>Long dashes, bold list labels and markdown headings copied from a chatbot.</td></tr>
+            <tr><td>Human traces</td><td>Slang, missing apostrophes and lowercase sentence starts lower the score.</td></tr>
+            <tr><td>RoBERTa detector</td><td>A transformer trained to separate human and ChatGPT text (optional).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Source code</h2><p>More than 25 languages including Python, Java, C++, JavaScript and Jupyter notebooks.</p></div>
+        <table class="plain">
+          <thead><tr><th>Check</th><th>What it looks for</th></tr></thead>
+          <tbody>
+            <tr><td>Comment density and style</td><td>AI assistants comment almost every step in full sentences, such as "Initialize the list" or "Loop through the items".</td></tr>
+            <tr><td>Boilerplate</td><td>"Example usage" blocks, Args and Returns sections on every function and generic error messages.</td></tr>
+            <tr><td>Naming</td><td>Consistently long descriptive identifiers.</td></tr>
+            <tr><td>Formatting uniformity</td><td>Perfectly regular indentation with no stray whitespace.</td></tr>
+            <tr><td>Human traces</td><td>TODO notes, commented out code, quick debug prints and mixed tabs lower the score.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Reading the score</h2><p>The same scale is used for every type of content.</p></div>
+        <table class="plain">
+          <thead><tr><th>Score</th><th>Media</th><th>Writing and code</th></tr></thead>
+          <tbody>
+            <tr class="scale-row"><td><span class="dot" style="background:var(--real)"></span>0 to 39</td><td>Likely real</td><td>Likely human written</td></tr>
+            <tr class="scale-row"><td><span class="dot" style="background:var(--mixed)"></span>40 to 59</td><td>Suspicious</td><td>Mixed signals</td></tr>
+            <tr class="scale-row"><td><span class="dot" style="background:var(--fake)"></span>60 to 100</td><td>Likely fake</td><td>Likely AI generated</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Detection models</h2><p>Live status from this server. Forensic checks always run. Trained models are added on top when their weights are present.</p></div>
+        <div>
+          <table class="plain">
+            <thead><tr><th>Model</th><th>Used for</th><th>Status</th><th>Setup</th></tr></thead>
+            <tbody id="model-status"><tr><td colspan="4" class="muted">Loading</td></tr></tbody>
+          </table>
+          <p class="hint">Training data: FaceForensics++ and DFDC for faces and video, ASVspoof for voice. See README.md for the training commands.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Supported formats</h2><p>Files without a known extension are identified from their content.</p></div>
+        <table class="plain"><tbody id="format-list"><tr><td class="muted">Loading</td></tr></tbody></table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Limits</h2><p>What to keep in mind before trusting a score.</p></div>
+        <div class="prose">
+          <ul>
+            <li>No detector is perfect. New generators appear faster than detectors can be trained on them.</li>
+            <li>Screenshots, heavy compression and social media re-uploads remove metadata and can raise the score of real content.</li>
+            <li>Short texts and short code snippets carry too little signal for a reliable result.</li>
+            <li>Writing by non native speakers or edited with grammar tools can look more uniform than casual writing.</li>
+            <li>The score is a probability, not proof. Confirm important media with its original source.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span><b>TruthLens AI</b><br>Semester project, Department of Computer Science, Lahore Garrison University</span>
+    <span>Results are automated estimates and not legal proof.</span>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+</body>
+</html>

@@ -1,41 +1,48 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TruthLens AI</title>
-<style>
-:root{--bg:#0e1116;--card:#171b23;--tx:#e8ecf3;--mut:#8b95a7;--ac:#4cc9f0;--bad:#ff5c6c;--ok:#3ddc97;--warn:#ffb84d}
-*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:var(--bg);color:var(--tx)}
-main{max-width:860px;margin:0 auto;padding:32px 18px}h1{margin:0}h1 span{color:var(--ac)}p.s{color:var(--mut);margin:6px 0 24px}
-.card{background:var(--card);border-radius:14px;padding:22px;margin-bottom:18px}
-#drop{border:2px dashed #2c3442;border-radius:12px;padding:38px;text-align:center;cursor:pointer;color:var(--mut)}
-#drop.on{border-color:var(--ac);color:var(--ac)}.row{display:flex;gap:10px;margin-top:14px}
-input[type=text]{flex:1;padding:11px;border-radius:8px;border:1px solid #2c3442;background:#0e1116;color:var(--tx)}
-button{padding:11px 18px;border:0;border-radius:8px;background:var(--ac);color:#06202a;font-weight:600;cursor:pointer}
-#res{display:none}.big{font-size:56px;font-weight:700}.bar{height:10px;background:#2c3442;border-radius:6px;overflow:hidden;margin:8px 0 16px}
-.bar i{display:block;height:100%}img{max-width:100%;border-radius:10px;margin-top:10px}li{margin:6px 0;color:var(--mut)}#msg{color:var(--warn);margin-top:10px}
-</style></head><body><div id="root"></div>
-<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
-<script type="text/babel">
-const {useState,useRef}=React;
-function App(){
- const [j,setJ]=useState(null),[msg,setMsg]=useState(''),[url,setUrl]=useState(''),[on,setOn]=useState(false),ref=useRef();
- async function send(path,body){setMsg('Analysing… please wait');setJ(null);
-  try{const r=await fetch(path,{method:'POST',body});const t=await r.text();let d={};try{d=JSON.parse(t)}catch(_){};if(!r.ok||d.fake===undefined)throw (d.detail||('Server crashed or sent an empty reply (status '+r.status+'). Check the terminal window.'));setJ(d);setMsg('')}catch(e){setMsg('Error: '+e)}}
- const up=f=>{if(!f)return;const d=new FormData();d.append('file',f);send('/api/analyze',d)};
- const chk=()=>{const d=new FormData();d.append('url',url);send('/api/analyze-url',d)};
- const col=j&&(j.fake>=60?'var(--bad)':j.fake>=40?'var(--warn)':'var(--ok)');
- return <main>
-  <h1>Truth<span>Lens</span> AI</h1><p className="s">Check whether an image, video or audio clip is real or AI-generated.</p>
-  <div className="card">
-   <div id="drop" className={on?'on':''} onClick={()=>ref.current.click()} onDragOver={e=>{e.preventDefault();setOn(true)}} onDragLeave={()=>setOn(false)} onDrop={e=>{e.preventDefault();setOn(false);up(e.dataTransfer.files[0])}}>Drop an image / video / audio file here, or click to choose</div>
-   <input ref={ref} type="file" hidden accept="image/*,video/*,audio/*" onChange={e=>up(e.target.files[0])}/>
-   <div className="row"><input type="text" value={url} onChange={e=>setUrl(e.target.value)} placeholder="…or paste a media / YouTube / social media link"/><button onClick={chk}>Check link</button></div>
-   <div id="msg">{msg}</div></div>
-  {j&&<div className="card"><div style={{color:'var(--mut)'}}>{j.verdict} — {j.filename}</div>
-   <div className="big" style={{color:col}}>{j.fake}% Fake</div>
-   <div className="bar"><i style={{width:j.fake+'%',background:col}}/></div>
-   <b>Why this result</b><ul>{j.findings.map((x,i)=><li key={i}>{x}</li>)}</ul>
-   {j.heatmap&&<div><b>Heatmap</b> (red = most suspicious)<br/><img src={'data:image/png;base64,'+j.heatmap}/></div>}
-   <div className="row"><button onClick={()=>location=`/api/report/${j.id}`}>Download PDF report</button></div></div>}
-  <p className="s">Results are estimates from automated analysis, not proof. Verify important media with other sources.</p></main>}
-ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TruthLens AI | Deepfake and AI content detector</title>
+<meta name="description" content="Check whether an image, video, audio clip, document or piece of code is authentic or AI generated.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('truthlens.theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="TruthLens AI home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      TruthLens <small>AI</small>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/" aria-current="page">Analyze</a>
+      <a href="/how-it-works">How it works</a>
+      <a href="/about">About</a>
+    </nav>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-pressed="false">
+      <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+      <span>Dark mode</span>
+    </button>
+  </div>
+</header>
+
+<main id="app">
+  <noscript><div class="wrap intro"><p>TruthLens needs JavaScript to run checks.</p></div></noscript>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span><b>TruthLens AI</b><br>Semester project, Department of Computer Science, Lahore Garrison University</span>
+    <span>Results are automated estimates and not legal proof.</span>
+  </div>
+</footer>
+
+<script src="/assets/site.js"></script>
+<script src="/assets/vendor/react.production.min.js"></script>
+<script src="/assets/vendor/react-dom.production.min.js"></script>
+<script src="/assets/vendor/htm.umd.js"></script>
+<script src="/assets/analyze.js"></script>
+</body>
+</html>

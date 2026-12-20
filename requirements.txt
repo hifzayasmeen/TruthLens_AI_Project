@@ -9,6 +9,8 @@ opencv-python-headless==4.14.0.94
 librosa==0.11.0
 soundfile==0.14.0
 reportlab==5.0.0
+# text extraction from uploaded PDF documents
+pypdf==6.14.2
 requests==2.34.2
 # yt-dlp is a minimum, not a pin: sites change often and old versions stop working
 yt-dlp>=2026.12.12

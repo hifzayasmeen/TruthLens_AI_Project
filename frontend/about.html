@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About | TruthLens AI</title>
+<meta name="description" content="TruthLens AI, a deepfake and fake media detector built as a semester project at Lahore Garrison University.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('truthlens.theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="TruthLens AI home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      TruthLens <small>AI</small>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/">Analyze</a>
+      <a href="/how-it-works">How it works</a>
+      <a href="/about" aria-current="page">About</a>
+    </nav>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-pressed="false">
+      <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+      <span>Dark mode</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="intro">
+      <p class="eyebrow">About the project</p>
+      <h1>A detector for deepfakes and fake media.</h1>
+      <p class="lede">TruthLens AI analyses images, videos, audio, writing and code to tell whether they are authentic or
+        generated and manipulated by AI. It is built for everyday users, journalists and organisations that need to verify media quickly.</p>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>The problem</h2></div>
+        <div class="prose">
+          <p>Deepfakes, face swapping and voice cloning are driving a rise in misinformation, fraud and online harassment.
+            The tools to make convincing fakes are free and fast, while the tools to check them are not.</p>
+          <ul>
+            <li>Deepfake videos spread fake news and political misinformation.</li>
+            <li>Voice cloning enables financial scams.</li>
+            <li>Ordinary people find it hard to tell real media from fake.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Features</h2><p>Everything listed here works in the current build.</p></div>
+        <dl class="defs">
+          <div><dt>Image detection</dt><dd>Finds AI generated and edited images.</dd></div>
+          <div><dt>Video deepfake detection</dt><dd>Checks for face swaps, lip sync mismatch and frame inconsistency.</dd></div>
+          <div><dt>Voice clone detection</dt><dd>Finds synthetic voice patterns in audio.</dd></div>
+          <div><dt>Writing and code check</dt><dd>Estimates whether text, documents or source code were written by an AI model.</dd></div>
+          <div><dt>Confidence score</dt><dd>Shows the result as a percentage, for example 92% fake.</dd></div>
+          <div><dt>Heatmap explanation</dt><dd>Highlights the manipulated regions of an image or video and the flagged lines of text.</dd></div>
+          <div><dt>Metadata analysis</dt><dd>Reads EXIF data, generator tags and Content Credentials for signs of tampering.</dd></div>
+          <div><dt>Report download</dt><dd>Creates a PDF report with findings, heatmap and file hash that can be shared.</dd></div>
+          <div><dt>Link check</dt><dd>Verifies media by pasting a link from YouTube, Instagram, TikTok, X or a direct file.</dd></div>
+          <div><dt>Recent checks</dt><dd>Keeps a private list of past results in the browser to reopen them.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Technology</h2></div>
+        <table class="plain">
+          <thead><tr><th>Layer</th><th>Stack</th></tr></thead>
+          <tbody>
+            <tr><td>AI models</td><td>CNN, Vision Transformer, XceptionNet, EfficientNet, RoBERTa</td></tr>
+            <tr><td>Audio</td><td>Spectrogram analysis with librosa, wav2vec2</td></tr>
+            <tr><td>Forensics</td><td>Error level analysis, Fourier spectrum, OpenCV face tracking, EXIF and C2PA parsing</td></tr>
+            <tr><td>Backend</td><td>Python, FastAPI, PyTorch, Hugging Face Transformers, timm</td></tr>
+            <tr><td>Frontend</td><td>React</td></tr>
+            <tr><td>Reports</td><td>ReportLab PDF</td></tr>
+            <tr><td>Datasets</td><td>FaceForensics++, DFDC, ASVspoof</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Who it is for</h2></div>
+        <div class="prose">
+          <p>Journalists, fact checkers, police and cybercrime units, social media platforms, students and everyday users.</p>
+          <p>The aim is to reduce misinformation, strengthen digital trust and protect people from cyber fraud.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div><h2>Future scope</h2></div>
+        <div class="prose">
+          <ul>
+            <li>Real time detection during video calls</li>
+            <li>A browser extension that checks media in place</li>
+            <li>A WhatsApp bot for forwarded media</li>
+            <li>Multilingual support</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="band" style="margin-top:48px">
+    <div class="wrap" style="padding-top:56px;padding-bottom:56px">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Team</p>
+          <h2>Semester project</h2>
+          <p class="muted" style="font-size:14px;margin-top:10px">Artificial Intelligence, BSCS<br>Department of Computer Science<br>Lahore Garrison University, Lahore</p>
+        </div>
+        <table class="plain">
+          <thead><tr><th>No.</th><th>Name</th><th>Registration no.</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">01</td><td>Fajar Rizwan</td><td class="mono">Fa-BSCS-2024-026</td></tr>
+            <tr><td class="mono">02</td><td>Ayesha Fiaz</td><td class="mono">Fa-BSCS-2024-157</td></tr>
+            <tr><td class="mono">03</td><td>Hifza Yasmeen</td><td class="mono">Fa-BSCS-2024-016</td></tr>
+            <tr><td class="mono">04</td><td>Tayyaba Kousar</td><td class="mono">Fa-BSCS-2024-397</td></tr>
+            <tr><td class="mono">05</td><td>Adeefah Ayaz</td><td class="mono">Fa-BSCS-2024-158</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" style="margin-top:0;border-top:1px solid var(--band-rule)">
+  <div class="wrap">
+    <span><b>TruthLens AI</b><br>Semester project, Department of Computer Science, Lahore Garrison University</span>
+    <span>Results are automated estimates and not legal proof.</span>
+  </div>
+</footer>
+<script src="/assets/site.js"></script>
+</body>
+</html>
