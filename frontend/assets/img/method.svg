@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 320" font-family="Segoe UI, Arial, sans-serif" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M96 110h70M262 110h70M428 110c40 0 40 120 0 120h-70M262 230h-70" stroke="#2c3446" stroke-width="3" stroke-dasharray="1 9"/>
+  <g transform="translate(20 52)">
+    <rect width="96" height="116" rx="16" fill="#1b2130" stroke="#2c3446"/>
+    <rect x="30" y="24" width="36" height="44" rx="5" stroke="#7c9cff" stroke-width="2.5"/>
+    <path d="M38 40h20M38 50h14" stroke="#7c9cff" stroke-width="2.5"/>
+    <text x="48" y="96" font-size="12" fill="#e8ebf1" text-anchor="middle" stroke="none" font-weight="600">Upload</text>
+  </g>
+  <g transform="translate(166 52)">
+    <rect width="96" height="116" rx="16" fill="#1b2130" stroke="#2c3446"/>
+    <path d="M48 22 24 34l24 12 24-12z M24 46l24 12 24-12M24 58l24 12 24-12" stroke="#7c9cff" stroke-width="2.5"/>
+    <text x="48" y="96" font-size="12" fill="#e8ebf1" text-anchor="middle" stroke="none" font-weight="600">Prepare</text>
+  </g>
+  <g transform="translate(332 52)">
+    <rect width="96" height="116" rx="16" fill="#1b2130" stroke="#2c3446"/>
+    <rect x="28" y="22" width="40" height="40" rx="6" stroke="#7c9cff" stroke-width="2.5"/>
+    <rect x="40" y="34" width="16" height="16" fill="#7c9cff" stroke="none"/>
+    <path d="M38 16v6M58 16v6M38 62v6M58 62v6M22 32h6M22 52h6M68 32h6M68 52h6" stroke="#7c9cff" stroke-width="2.5"/>
+    <text x="48" y="96" font-size="12" fill="#e8ebf1" text-anchor="middle" stroke="none" font-weight="600">Analyse</text>
+  </g>
+  <g transform="translate(262 172)">
+    <rect width="96" height="116" rx="16" fill="#1b2130" stroke="#2c3446"/>
+    <path d="M24 62a24 24 0 1 1 48 0" stroke="#2c3446" stroke-width="7"/>
+    <path d="M24 62a24 24 0 0 1 42-16" stroke="#f97066" stroke-width="7"/>
+    <text x="48" y="64" font-size="13" fill="#ffffff" text-anchor="middle" stroke="none" font-weight="700">92</text>
+    <text x="48" y="96" font-size="12" fill="#e8ebf1" text-anchor="middle" stroke="none" font-weight="600">Score</text>
+  </g>
+  <g transform="translate(96 172)">
+    <rect width="96" height="116" rx="16" fill="#ffffff"/>
+    <rect x="28" y="18" width="40" height="52" rx="5" stroke="#14161a" stroke-width="2.5"/>
+    <path d="M36 32h24M36 42h24M36 52h14" stroke="#14161a" stroke-width="2.5"/>
+    <circle cx="62" cy="62" r="9" fill="#d92d20" stroke="#ffffff" stroke-width="3"/>
+    <text x="48" y="96" font-size="12" fill="#14161a" text-anchor="middle" stroke="none" font-weight="600">PDF report</text>
+  </g>
+</svg>

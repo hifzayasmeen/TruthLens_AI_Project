@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" font-family="Segoe UI, Arial, sans-serif">
+  <g fill="#ffffff" opacity=".07">
+    <circle cx="380" cy="20" r="2"/><circle cx="404" cy="20" r="2"/><circle cx="428" cy="20" r="2"/><circle cx="452" cy="20" r="2"/><circle cx="476" cy="20" r="2"/><circle cx="500" cy="20" r="2"/><circle cx="524" cy="20" r="2"/>
+    <circle cx="380" cy="44" r="2"/><circle cx="404" cy="44" r="2"/><circle cx="428" cy="44" r="2"/><circle cx="452" cy="44" r="2"/><circle cx="476" cy="44" r="2"/><circle cx="500" cy="44" r="2"/><circle cx="524" cy="44" r="2"/>
+    <circle cx="20" cy="380" r="2"/><circle cx="44" cy="380" r="2"/><circle cx="68" cy="380" r="2"/><circle cx="20" cy="404" r="2"/><circle cx="44" cy="404" r="2"/><circle cx="68" cy="404" r="2"/><circle cx="20" cy="428" r="2"/><circle cx="44" cy="428" r="2"/><circle cx="68" cy="428" r="2"/>
+  </g>
+
+  <!-- audio card -->
+  <g transform="translate(318 34)">
+    <rect width="214" height="108" rx="14" fill="#1b2130" stroke="#2c3446"/>
+    <circle cx="20" cy="22" r="4" fill="#7c9cff"/><text x="32" y="26" font-size="11" fill="#a8b1c2">voice_note.wav</text>
+    <g fill="#7c9cff">
+      <rect x="18" y="62" width="5" height="12" rx="2.5"/><rect x="28" y="54" width="5" height="28" rx="2.5"/><rect x="38" y="48" width="5" height="40" rx="2.5"/><rect x="48" y="58" width="5" height="20" rx="2.5"/><rect x="58" y="44" width="5" height="48" rx="2.5"/><rect x="68" y="54" width="5" height="28" rx="2.5"/><rect x="78" y="60" width="5" height="16" rx="2.5"/>
+    </g>
+    <g fill="#f97066">
+      <rect x="88" y="52" width="5" height="32" rx="2.5"/><rect x="98" y="52" width="5" height="32" rx="2.5"/><rect x="108" y="52" width="5" height="32" rx="2.5"/><rect x="118" y="52" width="5" height="32" rx="2.5"/><rect x="128" y="52" width="5" height="32" rx="2.5"/>
+    </g>
+    <g fill="#7c9cff">
+      <rect x="138" y="58" width="5" height="20" rx="2.5"/><rect x="148" y="46" width="5" height="44" rx="2.5"/><rect x="158" y="56" width="5" height="24" rx="2.5"/><rect x="168" y="62" width="5" height="12" rx="2.5"/><rect x="178" y="50" width="5" height="36" rx="2.5"/><rect x="188" y="60" width="5" height="16" rx="2.5"/>
+    </g>
+  </g>
+
+  <!-- main photo card -->
+  <g transform="translate(28 64)">
+    <rect width="300" height="318" rx="18" fill="#1b2130" stroke="#2c3446"/>
+    <clipPath id="ph"><rect x="16" y="16" width="268" height="226" rx="10"/></clipPath>
+    <g clip-path="url(#ph)">
+      <rect x="16" y="16" width="268" height="226" fill="#2a3552"/>
+      <circle cx="236" cy="62" r="18" fill="#3b4870"/>
+      <path d="M16 200 90 140l50 40 60-56 84 76v42H16z" fill="#34416a"/>
+      <path d="M96 242c4-40 26-58 54-58s50 18 54 58z" fill="#5b6c98"/>
+      <ellipse cx="150" cy="128" rx="36" ry="42" fill="#d0ad90"/>
+      <path d="M113 122c0-32 18-48 37-48 22 0 39 16 38 46-8-14-20-22-38-22s-29 10-37 24z" fill="#3a2b24"/>
+      <circle cx="150" cy="130" r="56" fill="#f97066" opacity=".28"/>
+      <circle cx="146" cy="134" r="34" fill="#fdb022" opacity=".32"/>
+      <circle cx="140" cy="140" r="15" fill="#f04438" opacity=".55"/>
+      <g stroke="#ffffff" opacity=".1"><path d="M16 60h268M16 104h268M16 148h268M16 192h268M60 16v226M104 16v226M148 16v226M192 16v226M236 16v226"/></g>
+      <path d="M16 170h268" stroke="#7c9cff" stroke-width="2"/>
+    </g>
+    <g fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round">
+      <path d="M98 78V68h12M202 78V68h-12M98 186v10h12M202 186v10h-12"/>
+    </g>
+    <text x="16" y="268" font-size="13" fill="#e8ebf1" font-weight="600">portrait.jpg</text>
+    <text x="284" y="268" font-size="11" fill="#a8b1c2" text-anchor="end">Error level heatmap</text>
+    <rect x="16" y="284" width="268" height="8" rx="4" fill="#2c3446"/>
+    <rect x="16" y="284" width="246" height="8" rx="4" fill="#f97066"/>
+  </g>
+
+  <!-- code card -->
+  <g transform="translate(366 176)">
+    <rect width="166" height="128" rx="14" fill="#1b2130" stroke="#2c3446"/>
+    <circle cx="18" cy="20" r="3.5" fill="#f97066"/><circle cx="30" cy="20" r="3.5" fill="#fdb022"/><circle cx="42" cy="20" r="3.5" fill="#47cd89"/>
+    <rect x="14" y="40" width="72" height="7" rx="3.5" fill="#7c9cff"/>
+    <rect x="8" y="56" width="150" height="17" rx="4" fill="#fdb022" opacity=".18"/>
+    <rect x="26" y="61" width="104" height="7" rx="3.5" fill="#fdb022"/>
+    <rect x="26" y="81" width="86" height="7" rx="3.5" fill="#56607a"/>
+    <rect x="26" y="97" width="58" height="7" rx="3.5" fill="#56607a"/>
+    <rect x="14" y="113" width="40" height="7" rx="3.5" fill="#56607a"/>
+  </g>
+
+  <!-- verdict chip -->
+  <g transform="translate(236 352)">
+    <rect x="4" y="6" width="236" height="66" rx="16" fill="#000000" opacity=".35"/>
+    <rect width="236" height="66" rx="16" fill="#ffffff"/>
+    <circle cx="34" cy="33" r="16" fill="#fee4e2"/>
+    <circle cx="34" cy="33" r="6" fill="#d92d20"/>
+    <text x="62" y="30" font-size="20" font-weight="700" fill="#14161a">92% fake</text>
+    <text x="62" y="48" font-size="12" fill="#5b6270">Likely AI generated</text>
+  </g>
+</svg>

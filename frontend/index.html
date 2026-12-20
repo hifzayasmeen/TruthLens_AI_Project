@@ -13,7 +13,7 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/" aria-label="TruthLens AI home">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <span class="logo"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg></span>
       TruthLens <small>AI</small>
     </a>
     <nav class="nav" aria-label="Main">
@@ -21,24 +21,39 @@
       <a href="/how-it-works">How it works</a>
       <a href="/about">About</a>
     </nav>
-    <button class="theme-btn" id="theme-toggle" type="button" aria-pressed="false">
-      <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
-      <span>Dark mode</span>
-    </button>
+    <div class="top-actions">
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><svg class="i sm moon" aria-hidden="true"><use href="/assets/icons.svg#moon"/></svg><svg class="i sm sun" aria-hidden="true"><use href="/assets/icons.svg#sun"/></svg></button>
+      <a class="btn small" href="/#check">Start a check</a>
+      <button class="icon-btn menu-btn" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#menu"/></svg></button>
+    </div>
   </div>
 </header>
-
 <main id="app">
-  <noscript><div class="wrap intro"><p>TruthLens needs JavaScript to run checks.</p></div></noscript>
+  <noscript><div class="wrap" style="padding:48px 0"><p>TruthLens needs JavaScript to run checks.</p></div></noscript>
 </main>
-
 <footer class="foot">
-  <div class="wrap">
-    <span><b>TruthLens AI</b><br>Semester project, Department of Computer Science, Lahore Garrison University</span>
-    <span>Results are automated estimates and not legal proof.</span>
+  <div class="wrap foot-grid">
+    <div>
+      <a class="brand" href="/"><span class="logo"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg></span> TruthLens <small>AI</small></a>
+      <p>Detects deepfakes and AI generated content in images, video, audio, writing and code, and explains every score.</p>
+    </div>
+    <div>
+      <h4>Pages</h4>
+      <ul><li><a href="/">Analyze</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/about">About</a></li></ul>
+    </div>
+    <div>
+      <h4>Checks</h4>
+      <ul><li><a href="/how-it-works#images">Images</a></li><li><a href="/how-it-works#video">Video</a></li><li><a href="/how-it-works#audio">Audio</a></li><li><a href="/how-it-works#writing">Writing</a></li><li><a href="/how-it-works#code">Code</a></li></ul>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul><li>Artificial Intelligence, BSCS</li><li>Department of Computer Science</li><li>Lahore Garrison University, Lahore</li></ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <div class="wrap"><span>&copy; 2026 TruthLens AI. Semester project.</span><span>Results are automated estimates and not legal proof.</span></div>
   </div>
 </footer>
-
 <script src="/assets/site.js"></script>
 <script src="/assets/vendor/react.production.min.js"></script>
 <script src="/assets/vendor/react-dom.production.min.js"></script>

@@ -13,7 +13,7 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/" aria-label="TruthLens AI home">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <span class="logo"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg></span>
       TruthLens <small>AI</small>
     </a>
     <nav class="nav" aria-label="Main">
@@ -21,125 +21,116 @@
       <a href="/how-it-works">How it works</a>
       <a href="/about" aria-current="page">About</a>
     </nav>
-    <button class="theme-btn" id="theme-toggle" type="button" aria-pressed="false">
-      <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
-      <span>Dark mode</span>
-    </button>
+    <div class="top-actions">
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><svg class="i sm moon" aria-hidden="true"><use href="/assets/icons.svg#moon"/></svg><svg class="i sm sun" aria-hidden="true"><use href="/assets/icons.svg#sun"/></svg></button>
+      <a class="btn small" href="/#check">Start a check</a>
+      <button class="icon-btn menu-btn" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#menu"/></svg></button>
+    </div>
   </div>
 </header>
-
 <main>
+  <section class="hero short">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg> About the project</p>
+        <h1>A detector for deepfakes and fake media.</h1>
+        <p class="lede">TruthLens AI analyses images, videos, audio, writing and code to tell whether they are authentic or generated and manipulated by AI. It is built for everyday users, journalists and organisations that need to verify media quickly.</p>
+      </div>
+      <img class="hero-art" src="/assets/img/about.svg" alt="A magnifying lens over a grid of media tiles, with one portrait flagged as fake">
+    </div>
+  </section>
   <div class="wrap">
-    <section class="intro">
-      <p class="eyebrow">About the project</p>
-      <h1>A detector for deepfakes and fake media.</h1>
-      <p class="lede">TruthLens AI analyses images, videos, audio, writing and code to tell whether they are authentic or
-        generated and manipulated by AI. It is built for everyday users, journalists and organisations that need to verify media quickly.</p>
+    <section class="section">
+      <div class="section-title"><div><h2>The problem</h2><p>Deepfakes, face swapping and voice cloning are driving a rise in misinformation, fraud and online harassment.</p></div></div>
+      <div class="grid g3">
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#video"/></svg></div><h3>Fake news</h3><p>Deepfake videos spread fake news and political misinformation.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#audio"/></svg></div><h3>Voice scams</h3><p>Voice cloning enables financial scams and impersonation.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#eye"/></svg></div><h3>Hard to tell</h3><p>Ordinary people find it hard to tell real media from fake.</p></div>
+      </div>
     </section>
 
     <section class="section">
-      <div class="section-head">
-        <div><h2>The problem</h2></div>
-        <div class="prose">
-          <p>Deepfakes, face swapping and voice cloning are driving a rise in misinformation, fraud and online harassment.
-            The tools to make convincing fakes are free and fast, while the tools to check them are not.</p>
-          <ul>
-            <li>Deepfake videos spread fake news and political misinformation.</li>
-            <li>Voice cloning enables financial scams.</li>
-            <li>Ordinary people find it hard to tell real media from fake.</li>
-          </ul>
+      <div class="section-title"><div><h2>Features</h2><p>Everything listed here works in the current build.</p></div><a class="more" href="/">Try it now <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></a></div>
+      <div class="grid g3">
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#image"/></svg></div><h3>Image detection</h3><p>Finds AI generated and edited images.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#video"/></svg></div><h3>Video deepfake detection</h3><p>Checks for face swaps, lip sync mismatch and frame inconsistency.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#audio"/></svg></div><h3>Voice clone detection</h3><p>Finds synthetic voice patterns in audio.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#code"/></svg></div><h3>Writing and code check</h3><p>Estimates whether text, documents or source code were written by an AI model.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#gauge"/></svg></div><h3>Confidence score</h3><p>Shows the result as a percentage, for example 92% fake.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg></div><h3>Heatmap explanation</h3><p>Highlights manipulated regions of an image or video and flagged lines of text.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#tag"/></svg></div><h3>Metadata analysis</h3><p>Reads EXIF data, generator tags and Content Credentials for signs of tampering.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#download"/></svg></div><h3>Report download</h3><p>Creates a PDF report with findings, heatmap and file hash that can be shared.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#link"/></svg></div><h3>Link check</h3><p>Verifies media from YouTube, Instagram, TikTok, X or a direct file link.</p></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-title"><div><h2>Technology</h2><p>Python on the server, React in the browser and trained models on top of classic forensics.</p></div></div>
+      <div class="grid g3">
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#cpu"/></svg></div><div><h3>AI models</h3><div class="chips" style="margin-top:8px"><span class=chip>CNN</span><span class=chip>Vision Transformer</span><span class=chip>XceptionNet</span><span class=chip>EfficientNet</span><span class=chip>RoBERTa</span></div></div></div></div>
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#audio"/></svg></div><div><h3>Audio</h3><div class="chips" style="margin-top:8px"><span class=chip>Spectrogram analysis</span><span class=chip>librosa</span><span class=chip>wav2vec2</span></div></div></div></div>
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg></div><div><h3>Forensics</h3><div class="chips" style="margin-top:8px"><span class=chip>Error level analysis</span><span class=chip>Fourier spectrum</span><span class=chip>OpenCV</span><span class=chip>EXIF</span><span class=chip>C2PA</span></div></div></div></div>
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#layers"/></svg></div><div><h3>Backend</h3><div class="chips" style="margin-top:8px"><span class=chip>Python</span><span class=chip>FastAPI</span><span class=chip>PyTorch</span><span class=chip>Transformers</span><span class=chip>timm</span><span class=chip>ReportLab</span></div></div></div></div>
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#grid"/></svg></div><div><h3>Frontend</h3><div class="chips" style="margin-top:8px"><span class=chip>React</span><span class=chip>HTML</span><span class=chip>CSS</span></div></div></div></div>
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#book"/></svg></div><div><h3>Datasets</h3><div class="chips" style="margin-top:8px"><span class=chip>FaceForensics++</span><span class=chip>DFDC</span><span class=chip>ASVspoof</span></div></div></div></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="grid g2">
+        <div class="card pad-lg">
+          <div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg></div>
+          <h2 style="margin-bottom:8px">Who it is for</h2>
+          <p class="muted" style="margin:0 0 16px">The aim is to reduce misinformation, strengthen digital trust and protect people from cyber fraud.</p>
+          <div class="chips"><span class="chip" style="font-size:12px;padding:7px 10px">Journalists</span><span class="chip" style="font-size:12px;padding:7px 10px">Fact checkers</span><span class="chip" style="font-size:12px;padding:7px 10px">Police and cybercrime units</span><span class="chip" style="font-size:12px;padding:7px 10px">Social media platforms</span><span class="chip" style="font-size:12px;padding:7px 10px">Students</span><span class="chip" style="font-size:12px;padding:7px 10px">Everyday users</span></div>
+        </div>
+        <div class="card pad-lg">
+          <div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#zap"/></svg></div>
+          <h2 style="margin-bottom:8px">Future scope</h2>
+          <ul class="bullets"><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>Real time detection during video calls</span></li><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>A browser extension that checks media in place</span></li><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>A WhatsApp bot for forwarded media</span></li><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>Multilingual support</span></li></ul>
         </div>
       </div>
     </section>
 
     <section class="section">
-      <div class="section-head">
-        <div><h2>Features</h2><p>Everything listed here works in the current build.</p></div>
-        <dl class="defs">
-          <div><dt>Image detection</dt><dd>Finds AI generated and edited images.</dd></div>
-          <div><dt>Video deepfake detection</dt><dd>Checks for face swaps, lip sync mismatch and frame inconsistency.</dd></div>
-          <div><dt>Voice clone detection</dt><dd>Finds synthetic voice patterns in audio.</dd></div>
-          <div><dt>Writing and code check</dt><dd>Estimates whether text, documents or source code were written by an AI model.</dd></div>
-          <div><dt>Confidence score</dt><dd>Shows the result as a percentage, for example 92% fake.</dd></div>
-          <div><dt>Heatmap explanation</dt><dd>Highlights the manipulated regions of an image or video and the flagged lines of text.</dd></div>
-          <div><dt>Metadata analysis</dt><dd>Reads EXIF data, generator tags and Content Credentials for signs of tampering.</dd></div>
-          <div><dt>Report download</dt><dd>Creates a PDF report with findings, heatmap and file hash that can be shared.</dd></div>
-          <div><dt>Link check</dt><dd>Verifies media by pasting a link from YouTube, Instagram, TikTok, X or a direct file.</dd></div>
-          <div><dt>Recent checks</dt><dd>Keeps a private list of past results in the browser to reopen them.</dd></div>
-        </dl>
+      <div class="section-title"><div><h2>Team</h2><p>Semester project for Artificial Intelligence, BSCS. Department of Computer Science, Lahore Garrison University, Lahore.</p></div></div>
+      <div class="grid g5">
+        <div class="card member"><div class="avatar">FR</div><b>Fajar Rizwan</b><span>Fa-BSCS-2024-026</span></div>
+        <div class="card member"><div class="avatar">AF</div><b>Ayesha Fiaz</b><span>Fa-BSCS-2024-157</span></div>
+        <div class="card member"><div class="avatar">HY</div><b>Hifza Yasmeen</b><span>Fa-BSCS-2024-016</span></div>
+        <div class="card member"><div class="avatar">TK</div><b>Tayyaba Kousar</b><span>Fa-BSCS-2024-397</span></div>
+        <div class="card member"><div class="avatar">AA</div><b>Adeefah Ayaz</b><span>Fa-BSCS-2024-158</span></div>
       </div>
     </section>
-
     <section class="section">
-      <div class="section-head">
-        <div><h2>Technology</h2></div>
-        <table class="plain">
-          <thead><tr><th>Layer</th><th>Stack</th></tr></thead>
-          <tbody>
-            <tr><td>AI models</td><td>CNN, Vision Transformer, XceptionNet, EfficientNet, RoBERTa</td></tr>
-            <tr><td>Audio</td><td>Spectrogram analysis with librosa, wav2vec2</td></tr>
-            <tr><td>Forensics</td><td>Error level analysis, Fourier spectrum, OpenCV face tracking, EXIF and C2PA parsing</td></tr>
-            <tr><td>Backend</td><td>Python, FastAPI, PyTorch, Hugging Face Transformers, timm</td></tr>
-            <tr><td>Frontend</td><td>React</td></tr>
-            <tr><td>Reports</td><td>ReportLab PDF</td></tr>
-            <tr><td>Datasets</td><td>FaceForensics++, DFDC, ASVspoof</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <div><h2>Who it is for</h2></div>
-        <div class="prose">
-          <p>Journalists, fact checkers, police and cybercrime units, social media platforms, students and everyday users.</p>
-          <p>The aim is to reduce misinformation, strengthen digital trust and protect people from cyber fraud.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <div><h2>Future scope</h2></div>
-        <div class="prose">
-          <ul>
-            <li>Real time detection during video calls</li>
-            <li>A browser extension that checks media in place</li>
-            <li>A WhatsApp bot for forwarded media</li>
-            <li>Multilingual support</li>
-          </ul>
-        </div>
+      <div class="card pad-lg cta">
+        <div><h2>Ready to check something?</h2><p>Upload a file, paste a link or paste text. It takes a few seconds.</p></div>
+        <a class="btn light" href="/#check">Start a check <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></a>
       </div>
     </section>
   </div>
-
-  <section class="band" style="margin-top:48px">
-    <div class="wrap" style="padding-top:56px;padding-bottom:56px">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Team</p>
-          <h2>Semester project</h2>
-          <p class="muted" style="font-size:14px;margin-top:10px">Artificial Intelligence, BSCS<br>Department of Computer Science<br>Lahore Garrison University, Lahore</p>
-        </div>
-        <table class="plain">
-          <thead><tr><th>No.</th><th>Name</th><th>Registration no.</th></tr></thead>
-          <tbody>
-            <tr><td class="mono">01</td><td>Fajar Rizwan</td><td class="mono">Fa-BSCS-2024-026</td></tr>
-            <tr><td class="mono">02</td><td>Ayesha Fiaz</td><td class="mono">Fa-BSCS-2024-157</td></tr>
-            <tr><td class="mono">03</td><td>Hifza Yasmeen</td><td class="mono">Fa-BSCS-2024-016</td></tr>
-            <tr><td class="mono">04</td><td>Tayyaba Kousar</td><td class="mono">Fa-BSCS-2024-397</td></tr>
-            <tr><td class="mono">05</td><td>Adeefah Ayaz</td><td class="mono">Fa-BSCS-2024-158</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
 </main>
-
-<footer class="foot" style="margin-top:0;border-top:1px solid var(--band-rule)">
-  <div class="wrap">
-    <span><b>TruthLens AI</b><br>Semester project, Department of Computer Science, Lahore Garrison University</span>
-    <span>Results are automated estimates and not legal proof.</span>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="brand" href="/"><span class="logo"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg></span> TruthLens <small>AI</small></a>
+      <p>Detects deepfakes and AI generated content in images, video, audio, writing and code, and explains every score.</p>
+    </div>
+    <div>
+      <h4>Pages</h4>
+      <ul><li><a href="/">Analyze</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/about">About</a></li></ul>
+    </div>
+    <div>
+      <h4>Checks</h4>
+      <ul><li><a href="/how-it-works#images">Images</a></li><li><a href="/how-it-works#video">Video</a></li><li><a href="/how-it-works#audio">Audio</a></li><li><a href="/how-it-works#writing">Writing</a></li><li><a href="/how-it-works#code">Code</a></li></ul>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul><li>Artificial Intelligence, BSCS</li><li>Department of Computer Science</li><li>Lahore Garrison University, Lahore</li></ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <div class="wrap"><span>&copy; 2026 TruthLens AI. Semester project.</span><span>Results are automated estimates and not legal proof.</span></div>
   </div>
 </footer>
 <script src="/assets/site.js"></script>
