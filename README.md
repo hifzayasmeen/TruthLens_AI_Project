@@ -14,13 +14,17 @@ Works immediately with built-in forensic analysis. No internet is needed for the
 ## Pages
 | URL | Page |
 | --- | --- |
-| `/` | Analyze: upload a file, paste a link, or paste text / code. Results, heatmap, PDF report, recent checks |
+| `/` | Home: what TruthLens is, supported content, the problem, how to use it, features, tech stack, target users, future scope, team |
 | `/how-it-works` | Pipeline, checks per media type, score scale, live model status, supported formats, limits |
-| `/about` | Problem, features, tech stack, target users, future scope, team |
+| `/analyze` | Analyze: upload a file, paste a link, or paste text / code. Results, heatmap, PDF report, recent checks |
+
+The old `/about` address redirects to the Home page.
 
 ## Interface
-- **Layout**: sticky header with centred navigation, a light / dark theme toggle (remembered per browser) and a Start a check button. On phones the navigation folds into a menu. Four column footer with page, check and project links.
-- **Analyze page**: dark hero with an illustration and quick stats, then an input card with three tabs:
+- **Theme**: red and white colour scheme with a white sticky header, red hero bands, light blush sections and a maroon footer.
+- **Layout**: header with the logo, centred navigation (Home, How it works, Analyze, each with an icon) and an Analyze now button. On phones the navigation folds into a menu button. Four column footer with page, check and project links that stacks on small screens. Cards in every section sit in centred grids of equal width.
+- **Home page**: red hero with an illustration and quick stats, followed by sections on what TruthLens is, what you can check, why it matters, how to use it, what you get, technology, audience, future scope and the team.
+- **Analyze page**: short red hero, then an input card with three tabs:
   - *Upload file*: drag and drop or browse, up to 50 MB. An image can also be pasted with Ctrl+V.
   - *Paste link*: search style bar with clear button for YouTube, Instagram, TikTok, X, Facebook, Vimeo, direct file links and news articles.
   - *Text or code*: text area with word count, automatic or manual type selection and Ctrl+Enter to submit.
@@ -31,7 +35,7 @@ Works immediately with built-in forensic analysis. No internet is needed for the
   - "Why this result" card with numbered findings
   - evidence card: error level heatmap (images), most suspicious frame and frame score timeline (video), spectrogram (audio), or annotated text / code with flagged lines highlighted
   - file details card with metadata and SHA-256 hash
-  - Download PDF report, Copy result link (`/?r=<id>`) and New check buttons
+  - Download PDF report, Copy result link (`/analyze?r=<id>`) and New check buttons
 - **Content type cards**: Images, Video, Audio, Writing and Code cards that jump to the right input tab.
 - **Recent checks**: the last 15 results are kept in the browser (localStorage) and can be reopened for 1 hour while the server runs.
 - **Assets**: icons (`frontend/assets/icons.svg`) and illustrations (`frontend/assets/img/`) are local SVG files, so the site works offline.
@@ -40,7 +44,7 @@ After pulling UI changes, press Ctrl+F5 once so the browser loads the new styles
 
 ## Project structure
     backend/     FastAPI app (main.py), analyzers, models, PDF report, training script
-    frontend/    index.html, how-it-works.html, about.html
+    frontend/    index.html (Home), how-it-works.html, analyze.html
       assets/    site.css, site.js, analyze.js (React + htm), icons.svg, img/, vendor/ (React)
     weights/     trained model weights (created by train.py, not committed)
     run.bat      one click start on Windows

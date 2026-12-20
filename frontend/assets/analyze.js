@@ -197,7 +197,7 @@
   function Result({ r, onReset, innerRef }) {
     const [copied, setCopied] = useState(false);
     const copy = () => {
-      const link = location.origin + '/?r=' + r.id;
+      const link = location.origin + '/analyze?r=' + r.id;
       (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(
         () => { setCopied(true); setTimeout(() => setCopied(false), 1800); },
         () => window.prompt('Copy this link', link));
@@ -250,10 +250,11 @@
     return html`
       <section className="section">
         <div className="section-title">
-          <div><h2>Recent checks</h2><p>Saved in this browser only. Results can be reopened for 1 hour while the server is running.</p></div>
-          ${items.length > 0 && html`<button className="btn ghost small" onClick=${onClear}>Clear history</button>`}
+          <p className="eyebrow">${I('history', 'sm')} Your activity</p>
+          <h2>Recent checks</h2><p>Saved in this browser only. Results can be reopened for 1 hour while the server is running.</p>
         </div>
         <div className="card">
+          ${items.length > 0 && html`<div className="card-head"><h3>${I('history')} Last ${items.length} results</h3><button className="btn ghost small" onClick=${onClear}>Clear history</button></div>`}
           ${items.length === 0 ? html`
             <div className="empty"><div className="tile">${I('history')}</div><b style=${{ color: 'var(--ink)' }}>No checks yet</b><span>Your results will be listed here.</span></div>` : html`
             <div className="scroll-x"><table className="plain history">
@@ -371,32 +372,23 @@
     const TABS = [['file', 'Upload file', 'upload'], ['link', 'Paste link', 'link'], ['text', 'Text or code', 'code']];
     const stage = elapsed < 2 ? 'Uploading' : elapsed < 6 ? 'Running forensic checks on' : 'Building the score and heatmap for';
     return html`
-      <section className="hero">
+      <section className="hero solo">
         <div className="wrap">
-          <div>
-            <p className="eyebrow">${I('shield', 'sm')} Deepfake and AI content detector</p>
-            <h1>Find out if it was made by a machine.</h1>
-            <p className="lede">Check photos, videos, voice recordings, documents and code. TruthLens runs forensic
-              checks and detection models, then explains its score so you can judge the result yourself.</p>
-            <div className="stats">
-              <div><b>5</b><span>content types</span></div>
-              <div><b>28</b><span>checks and models</span></div>
-              <div><b>70+</b><span>file formats</span></div>
-            </div>
-          </div>
-          <img className="hero-art" src="/assets/img/hero.svg" width="560" height="440"
-            alt="A portrait being scanned with a heatmap over the face, next to an audio waveform and a code snippet, with a 92 percent fake verdict" />
+          <p className="eyebrow">${I('target', 'sm')} Analyze</p>
+          <h1>Check a file, a link or a piece of text.</h1>
+          <p className="lede">Choose how you want to add your content below. The result shows a fake probability,
+            the signals behind it and a report you can download.</p>
         </div>
       </section>
 
-      <div className="wrap">
+      <div className="wrap" style=${{ paddingBottom: '96px' }}>
         <div className="card pad-lg checker" id="check" ref=${checkRef}>
           <div className="checker-top">
             <div className="seg" role="tablist" aria-label="Input type">
               ${TABS.map(([k, label, icon]) => html`
                 <button key=${k} role="tab" aria-selected=${tab === k} onClick=${() => setTab(k)}>${I(icon, 'sm')} ${label}</button>`)}
             </div>
-            <span className="privacy">${I('lock', 'sm')} Files are analysed on this server and deleted right after</span>
+            <span className="privacy">${I('lock', 'sm')} Files are deleted right after analysis</span>
           </div>
           <div role="tabpanel">
             ${tab === 'file' && html`<${FileInput} info=${info} onFile=${upload} busy=${!!busy} />`}
@@ -418,7 +410,8 @@
 
         <section className="section">
           <div className="section-title">
-            <div><h2>What you can check</h2><p>Pick a type to jump to the right input.</p></div>
+            <p className="eyebrow">${I('grid', 'sm')} Supported content</p>
+            <h2>What you can check</h2><p>Pick a type to jump to the right input.</p>
             <a className="more" href="/how-it-works">See every check ${I('arrow', 'sm')}</a>
           </div>
           <div className="grid g5">
@@ -432,23 +425,6 @@
           </div>
         </section>
 
-        <section className="section">
-          <div className="section-title">
-            <div><h2>Three steps to a verdict</h2><p>No account needed. Results come with an explanation, not just a number.</p></div>
-            <a className="more" href="/how-it-works">Read the method ${I('arrow', 'sm')}</a>
-          </div>
-          <div className="grid g3">
-            ${[['upload', 'Add your content', 'Upload a file, paste a link from social media or paste text and code.'],
-               ['cpu', 'Automatic analysis', 'Forensic checks and trained models look for traces of generation and editing.'],
-               ['download', 'Review and share', 'See the score, heatmap and reasons, then download a PDF report.']].map(([icon, title, text], i) => html`
-              <div key=${icon} className="card step">
-                <span className="num">0${i + 1}</span>
-                <div className="tile">${I(icon)}</div>
-                <h3>${title}</h3>
-                <p className="muted" style=${{ margin: '6px 0 0', fontSize: '14px' }}>${text}</p>
-              </div>`)}
-          </div>
-        </section>
 
         <${History} items=${hist} onOpen=${openResult} busy=${!!busy}
           onClear=${() => { setHist([]); saveHistory([]); }} />

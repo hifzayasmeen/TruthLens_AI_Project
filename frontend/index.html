@@ -4,50 +4,186 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TruthLens AI | Deepfake and AI content detector</title>
-<meta name="description" content="Check whether an image, video, audio clip, document or piece of code is authentic or AI generated.">
+<meta name="description" content="TruthLens AI checks whether an image, video, audio clip, document or piece of code is authentic or AI generated.">
+<meta name="theme-color" content="#c8102e">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<script>(function(){try{var t=localStorage.getItem('truthlens.theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
 <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="TruthLens AI home">
-      <span class="logo"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg></span>
-      TruthLens <small>AI</small>
-    </a>
-    <nav class="nav" aria-label="Main">
-      <a href="/" aria-current="page">Analyze</a>
-      <a href="/how-it-works">How it works</a>
-      <a href="/about">About</a>
+    <a class="brand" href="/" aria-label="TruthLens AI home"><span class="logo"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg></span><span>TruthLens <em>AI</em></span></a>
+    <nav class="nav" id="main-nav" aria-label="Main">
+      <a href="/" aria-current="page"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#home"/></svg> Home</a>
+      <a href="/how-it-works"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#layers"/></svg> How it works</a>
+      <a href="/analyze"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg> Analyze</a>
     </nav>
     <div class="top-actions">
-      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark mode"><svg class="i sm moon" aria-hidden="true"><use href="/assets/icons.svg#moon"/></svg><svg class="i sm sun" aria-hidden="true"><use href="/assets/icons.svg#sun"/></svg></button>
-      <a class="btn small" href="/#check">Start a check</a>
-      <button class="icon-btn menu-btn" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#menu"/></svg></button>
+      <a class="btn small" href="/analyze">Analyze now <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></a>
+      <button class="menu-btn" id="menu-toggle" type="button" aria-label="Open menu" aria-controls="main-nav" aria-expanded="false"><svg class="i open" aria-hidden="true"><use href="/assets/icons.svg#menu"/></svg><svg class="i close" aria-hidden="true"><use href="/assets/icons.svg#close"/></svg></button>
     </div>
   </div>
 </header>
-<main id="app">
-  <noscript><div class="wrap" style="padding:48px 0"><p>TruthLens needs JavaScript to run checks.</p></div></noscript>
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#shield"/></svg> Deepfake and AI content detector</p>
+        <h1>Spot deepfakes and AI generated content before you trust it.</h1>
+        <p class="lede">TruthLens AI checks photos, videos, voice recordings, documents and code, then tells you how likely it is that they were generated or edited by AI, and why.</p>
+        <div class="hero-actions">
+          <a class="btn white" href="/analyze"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg> Start analyzing</a>
+          <a class="btn outline-white" href="/how-it-works"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#layers"/></svg> See how it works</a>
+        </div>
+        <div class="stats">
+          <div><b>5</b><span>content types</span></div>
+          <div><b>28</b><span>checks and models</span></div>
+          <div><b>70+</b><span>file formats</span></div>
+        </div>
+      </div>
+      <img class="hero-art" src="/assets/img/hero.svg" width="560" height="440" alt="A portrait being scanned with a heatmap over the face, next to an audio waveform and code, with a 92 percent fake verdict">
+    </div>
+  </section>
+  <section class="block">
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg> About TruthLens</p>
+          <h2>What is TruthLens AI?</h2>
+          <p class="lede">TruthLens AI is an AI powered platform that analyses images, videos, audio, writing and code to decide whether they are authentic or generated and manipulated by AI. It helps everyday users, journalists and organisations verify media quickly.</p>
+          <ul class="bullets" style="margin-top:24px"><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>Checks five kinds of content in one place</span></li><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>Explains every score with signals, findings and a heatmap</span></li><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>Runs on your own server, files are deleted after each check</span></li><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>Free to use, no account needed</span></li></ul>
+        </div>
+        <div class="art-panel"><img src="/assets/img/about.svg" width="520" height="380" alt="A magnifying lens over a grid of media tiles, with one portrait flagged as fake"></div>
+      </div>
+    </div>
+  </section>
+  <section class="block soft">
+    <div class="wrap">
+      <div class="section-title">
+        <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#grid"/></svg> Supported content</p>
+        <h2>What you can check</h2>
+        <p>Five kinds of content, each with its own set of forensic checks and detection models.</p>
+      </div>
+      <div class="grid g5">
+        <a class="card feature" href="/analyze"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#image"/></svg></div><h3>Images</h3><p>AI generated photos, face swaps and edited pictures.</p><span class="more">Check images <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></span></a>
+        <a class="card feature" href="/analyze"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#video"/></svg></div><h3>Video</h3><p>Deepfake faces, lip sync mismatch and frame tampering.</p><span class="more">Check video <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></span></a>
+        <a class="card feature" href="/analyze"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#audio"/></svg></div><h3>Audio</h3><p>Cloned voices and text to speech recordings.</p><span class="more">Check audio <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></span></a>
+        <a class="card feature" href="/analyze"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#text"/></svg></div><h3>Writing</h3><p>Essays, articles, PDF and Word documents, web pages.</p><span class="more">Check writing <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></span></a>
+        <a class="card feature" href="/analyze"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#code"/></svg></div><h3>Code</h3><p>Source code from AI assistants in 25+ languages.</p><span class="more">Check code <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></span></a>
+      </div>
+    </div>
+  </section>
+  <section class="block">
+    <div class="wrap">
+      <div class="section-title">
+        <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg> The problem</p>
+        <h2>Why it matters</h2>
+        <p>Deepfakes, face swapping and voice cloning are driving a rise in misinformation, fraud and online harassment.</p>
+      </div>
+      <div class="grid g3">
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#video"/></svg></div><h3>Fake news</h3><p>Deepfake videos spread fake news and political misinformation faster than it can be checked.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#audio"/></svg></div><h3>Voice scams</h3><p>Cloned voices of family members and officials are used for fraud and impersonation.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#eye"/></svg></div><h3>Hard to tell</h3><p>Ordinary people find it hard to tell real media from fake without the right tools.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="block soft">
+    <div class="wrap">
+      <div class="section-title">
+        <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#zap"/></svg> Getting started</p>
+        <h2>How to use TruthLens</h2>
+        <p>No account and no setup. Three steps from upload to a verdict you can explain.</p>
+        <a class="more" href="/how-it-works">Read the full method <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></a>
+      </div>
+      <div class="grid g3">
+        <div class="card feature step"><span class="num">1</span><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg></div><h3>Open Analyze</h3><p>Go to the Analyze page from the menu or the button at the top of any page.</p></div>
+        <div class="card feature step"><span class="num">2</span><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#upload"/></svg></div><h3>Add your content</h3><p>Upload a file, paste a link from social media or paste text and source code.</p></div>
+        <div class="card feature step"><span class="num">3</span><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#download"/></svg></div><h3>Read the result</h3><p>See the score, the heatmap and the reasons behind it, then download a PDF report.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="block">
+    <div class="wrap">
+      <div class="section-title">
+        <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg> In every result</p>
+        <h2>What you get</h2>
+        <p>A verdict is only useful if you can see where it came from.</p>
+      </div>
+      <div class="grid g3">
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#gauge"/></svg></div><h3>Confidence score</h3><p>Every result is a percentage, for example 92% fake, with a clear verdict label.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg></div><h3>Heatmap explanation</h3><p>Highlights manipulated regions of an image or video and flagged lines of text.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#layers"/></svg></div><h3>Signal breakdown</h3><p>Each forensic check and model has its own score so the verdict can be traced.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#tag"/></svg></div><h3>Metadata analysis</h3><p>Reads EXIF data, generator tags and Content Credentials for signs of tampering.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#download"/></svg></div><h3>PDF report</h3><p>A shareable report with findings, heatmap and the file's SHA-256 hash.</p></div>
+        <div class="card feature"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#link"/></svg></div><h3>Link check</h3><p>Paste a YouTube, Instagram, TikTok, X or direct file link to check it.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="block soft">
+    <div class="wrap">
+      <div class="section-title">
+        <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#cpu"/></svg> Technology</p>
+        <h2>Built with</h2>
+        <p>Python on the server, React in the browser and trained models on top of classic forensics.</p>
+      </div>
+      <div class="grid g3">
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#cpu"/></svg></div><div><h3>AI models</h3><div class="chips" style="margin-top:10px"><span class=chip>CNN</span><span class=chip>Vision Transformer</span><span class=chip>XceptionNet</span><span class=chip>EfficientNet</span><span class=chip>RoBERTa</span></div></div></div></div>
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#audio"/></svg></div><div><h3>Audio</h3><div class="chips" style="margin-top:10px"><span class=chip>Spectrogram analysis</span><span class=chip>librosa</span><span class=chip>wav2vec2</span></div></div></div></div>
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg></div><div><h3>Forensics</h3><div class="chips" style="margin-top:10px"><span class=chip>Error level analysis</span><span class=chip>Fourier spectrum</span><span class=chip>OpenCV</span><span class=chip>EXIF</span><span class=chip>C2PA</span></div></div></div></div>
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#layers"/></svg></div><div><h3>Backend</h3><div class="chips" style="margin-top:10px"><span class=chip>Python</span><span class=chip>FastAPI</span><span class=chip>PyTorch</span><span class=chip>Transformers</span><span class=chip>timm</span><span class=chip>ReportLab</span></div></div></div></div>
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#grid"/></svg></div><div><h3>Frontend</h3><div class="chips" style="margin-top:10px"><span class=chip>React</span><span class=chip>HTML</span><span class=chip>CSS</span></div></div></div></div>
+        <div class="card"><div class="stack-row"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#book"/></svg></div><div><h3>Datasets</h3><div class="chips" style="margin-top:10px"><span class=chip>FaceForensics++</span><span class=chip>DFDC</span><span class=chip>ASVspoof</span></div></div></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="block">
+    <div class="wrap">
+      <div class="grid g2">
+        <div class="card pad-lg"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg></div><h2 style="margin-bottom:10px">Who it is for</h2><p class="muted" style="margin:0 0 18px">The aim is to reduce misinformation, strengthen digital trust and protect people from cyber fraud.</p><div class="chips"><span class=chip>Journalists</span><span class=chip>Fact checkers</span><span class=chip>Police and cybercrime units</span><span class=chip>Social media platforms</span><span class=chip>Students</span><span class=chip>Everyday users</span></div></div>
+        <div class="card pad-lg"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#zap"/></svg></div><h2 style="margin-bottom:10px">Future scope</h2><ul class="bullets"><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>Real time detection during video calls</span></li><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>A browser extension that checks media in place</span></li><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>A WhatsApp bot for forwarded media</span></li><li><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#check"/></svg><span>Multilingual support</span></li></ul></div>
+      </div>
+    </div>
+  </section>
+  <section class="block soft">
+    <div class="wrap">
+      <div class="section-title">
+        <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg> Team</p>
+        <h2>The people behind it</h2>
+        <p>Semester project for Artificial Intelligence, BSCS. Department of Computer Science, Lahore Garrison University, Lahore.</p>
+      </div>
+      <div class="grid g5">
+        <div class="card member"><div class="avatar">FR</div><b>Fajar Rizwan</b><span>Fa-BSCS-2024-026</span></div>
+        <div class="card member"><div class="avatar">AF</div><b>Ayesha Fiaz</b><span>Fa-BSCS-2024-157</span></div>
+        <div class="card member"><div class="avatar">HY</div><b>Hifza Yasmeen</b><span>Fa-BSCS-2024-016</span></div>
+        <div class="card member"><div class="avatar">TK</div><b>Tayyaba Kousar</b><span>Fa-BSCS-2024-397</span></div>
+        <div class="card member"><div class="avatar">AA</div><b>Adeefah Ayaz</b><span>Fa-BSCS-2024-158</span></div>
+      </div>
+    </div>
+  </section>
+  <section class="cta">
+    <div class="wrap">
+      <div><h2>Ready to check something?</h2><p>Upload a file, paste a link or paste text. It takes a few seconds.</p></div>
+      <a class="btn white" href="/analyze">Start analyzing <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></a>
+    </div>
+  </section>
 </main>
 <footer class="foot">
   <div class="wrap foot-grid">
     <div>
-      <a class="brand" href="/"><span class="logo"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg></span> TruthLens <small>AI</small></a>
-      <p>Detects deepfakes and AI generated content in images, video, audio, writing and code, and explains every score.</p>
+      <a class="brand" href="/"><span class="logo"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg></span><span>TruthLens <em>AI</em></span></a>
+      <p>Detects deepfakes and AI generated content in images, video, audio, writing and code, and explains every score in plain language.</p>
     </div>
     <div>
       <h4>Pages</h4>
-      <ul><li><a href="/">Analyze</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/about">About</a></li></ul>
+      <ul><li><a href="/"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#home"/></svg> Home</a></li><li><a href="/how-it-works"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#layers"/></svg> How it works</a></li><li><a href="/analyze"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg> Analyze</a></li></ul>
     </div>
     <div>
       <h4>Checks</h4>
-      <ul><li><a href="/how-it-works#images">Images</a></li><li><a href="/how-it-works#video">Video</a></li><li><a href="/how-it-works#audio">Audio</a></li><li><a href="/how-it-works#writing">Writing</a></li><li><a href="/how-it-works#code">Code</a></li></ul>
+      <ul><li><a href="/how-it-works#images"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#image"/></svg> Images</a></li><li><a href="/how-it-works#video"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#video"/></svg> Video</a></li><li><a href="/how-it-works#audio"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#audio"/></svg> Audio</a></li><li><a href="/how-it-works#writing"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#text"/></svg> Writing</a></li><li><a href="/how-it-works#code"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#code"/></svg> Code</a></li></ul>
     </div>
     <div>
       <h4>Project</h4>
-      <ul><li>Artificial Intelligence, BSCS</li><li>Department of Computer Science</li><li>Lahore Garrison University, Lahore</li></ul>
+      <ul><li><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#book"/></svg> Artificial Intelligence, BSCS</li><li><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg> Department of Computer Science</li><li><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#globe"/></svg> Lahore Garrison University, Lahore</li></ul>
     </div>
   </div>
   <div class="foot-bottom">
@@ -55,9 +191,5 @@
   </div>
 </footer>
 <script src="/assets/site.js"></script>
-<script src="/assets/vendor/react.production.min.js"></script>
-<script src="/assets/vendor/react-dom.production.min.js"></script>
-<script src="/assets/vendor/htm.umd.js"></script>
-<script src="/assets/analyze.js"></script>
 </body>
 </html>
