@@ -15,8 +15,35 @@ Works immediately with built-in forensic analysis. No internet is needed for the
 | URL | Page |
 | --- | --- |
 | `/` | Analyze: upload a file, paste a link, or paste text / code. Results, heatmap, PDF report, recent checks |
-| `/how-it-works` | Method, checks per media type, score scale, live model status, supported formats |
-| `/about` | Project, features, tech stack, team |
+| `/how-it-works` | Pipeline, checks per media type, score scale, live model status, supported formats, limits |
+| `/about` | Problem, features, tech stack, target users, future scope, team |
+
+## Interface
+- **Layout**: sticky header with centred navigation, a light / dark theme toggle (remembered per browser) and a Start a check button. On phones the navigation folds into a menu. Four column footer with page, check and project links.
+- **Analyze page**: dark hero with an illustration and quick stats, then an input card with three tabs:
+  - *Upload file*: drag and drop or browse, up to 50 MB. An image can also be pasted with Ctrl+V.
+  - *Paste link*: search style bar with clear button for YouTube, Instagram, TikTok, X, Facebook, Vimeo, direct file links and news articles.
+  - *Text or code*: text area with word count, automatic or manual type selection and Ctrl+Enter to submit.
+- **Progress**: spinner with the current stage, elapsed time and a Cancel button.
+- **Result view**:
+  - score ring with a coloured verdict badge and a red / amber / green score scale
+  - signal breakdown card with one bar per check
+  - "Why this result" card with numbered findings
+  - evidence card: error level heatmap (images), most suspicious frame and frame score timeline (video), spectrogram (audio), or annotated text / code with flagged lines highlighted
+  - file details card with metadata and SHA-256 hash
+  - Download PDF report, Copy result link (`/?r=<id>`) and New check buttons
+- **Content type cards**: Images, Video, Audio, Writing and Code cards that jump to the right input tab.
+- **Recent checks**: the last 15 results are kept in the browser (localStorage) and can be reopened for 1 hour while the server runs.
+- **Assets**: icons (`frontend/assets/icons.svg`) and illustrations (`frontend/assets/img/`) are local SVG files, so the site works offline.
+
+After pulling UI changes, press Ctrl+F5 once so the browser loads the new styles.
+
+## Project structure
+    backend/     FastAPI app (main.py), analyzers, models, PDF report, training script
+    frontend/    index.html, how-it-works.html, about.html
+      assets/    site.css, site.js, analyze.js (React + htm), icons.svg, img/, vendor/ (React)
+    weights/     trained model weights (created by train.py, not committed)
+    run.bat      one click start on Windows
 
 ## What is analysed
 | Input | Formats | Checks |
