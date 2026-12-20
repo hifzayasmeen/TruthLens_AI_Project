@@ -4,6 +4,11 @@ import os, numpy as np
 from pathlib import Path
 W = os.getenv("WEIGHTS_DIR", str(Path(__file__).resolve().parent / "weights")); _c = {}
 CNNS = ("efficientnet_b0", "legacy_xception")
+LABELS = {"efficientnet_b0": "EfficientNet-B0", "legacy_xception": "XceptionNet"}
+
+def has_weights(name): return os.path.exists(f"{W}/{name}.pt")
+
+def has_w2v(): return os.path.isdir(os.getenv("W2V_DIR", f"{W}/wav2vec2"))
 
 def _face(img):
     try:

@@ -1,20 +1,30 @@
-import os, time, uuid, logging, tempfile, threading, ipaddress, socket, urllib.parse
+import os, re, time, uuid, shutil, hashlib, logging, mimetypes, tempfile, threading, ipaddress, socket, urllib.parse
 from collections import OrderedDict
+from datetime import datetime, timezone
 from pathlib import Path
 import requests
 from fastapi import FastAPI, UploadFile, File, HTTPException, Form, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response, JSONResponse
+from fastapi.staticfiles import StaticFiles
 import analyzers as A, report
 
 BASE = Path(__file__).resolve().parent  # paths work no matter which folder the server is started from
+FRONT = BASE / "frontend"
 log = logging.getLogger("uvicorn.error")
 app = FastAPI(title="TruthLens AI")
-EXT = {"image": {".jpg", ".jpeg", ".png", ".webp", ".bmp"}, "video": {".mp4", ".avi", ".mov", ".mkv", ".webm"},
-       "audio": {".wav", ".mp3", ".flac", ".m4a", ".ogg"}}
+app.mount("/assets", StaticFiles(directory=FRONT / "assets"), name="assets")
+
 MAX_BYTES = int(os.getenv("MAX_UPLOAD_MB", "50")) * 1024 * 1024
 MAX_RESULTS, RESULT_TTL = 200, 3600  # keep at most 200 results, each for 1 hour
 RESULTS, _lock = OrderedDict(), threading.Lock()  # id -> (created_at, result), oldest first
+KNOWN_EXT = set().union(*A.FORMATS.values())
+UA = {"User-Agent": "Mozilla/5.0 (compatible; TruthLens/1.0)"}
+SOCIAL = ("youtube.com", "youtu.be", "instagram.com", "tiktok.com", "x.com", "twitter.com", "facebook.com", "fb.watch",
+          "vimeo.com", "dailymotion.com", "reddit.com", "twitch.tv", "streamable.com", "threads.net")
+VERDICTS = {"media": ("Likely fake", "Suspicious", "Likely real"),
+            "writing": ("Likely AI generated", "Mixed signals", "Likely human written")}
+
 
 def save_result(res):
     now = time.time()
@@ -23,16 +33,19 @@ def save_result(res):
             RESULTS.popitem(last=False)
         RESULTS[res["id"]] = (now, res)
 
+
 def get_result(rid):
     with _lock: item = RESULTS.get(rid)
     return item[1] if item and time.time() - item[0] <= RESULT_TTL else None
+
 
 @app.middleware("http")
 async def limit_body(request: Request, call_next):  # reject oversized uploads before they are received
     cl = request.headers.get("content-length", "")
     if cl.isdigit() and int(cl) > MAX_BYTES + 1024 * 1024:  # +1MB for multipart overhead
-        return JSONResponse({"detail": f"File too large ({MAX_BYTES // 2**20}MB max)"}, status_code=413)
+        return JSONResponse({"detail": f"File too large ({MAX_BYTES // 2**20} MB max)"}, status_code=413)
     return await call_next(request)
+
 
 def rm(p):  # safe delete (Windows can keep files locked for a moment)
     for _ in range(5):
@@ -40,30 +53,79 @@ def rm(p):  # safe delete (Windows can keep files locked for a moment)
         except PermissionError: time.sleep(.3)
         except OSError: return
 
-def run(path, name):
+
+def human_size(n):
+    for unit in ("bytes", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB": return f"{n:.0f} {unit}" if unit == "bytes" else f"{n:.1f} {unit}"
+        n /= 1024
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""): h.update(chunk)
+    return h.hexdigest()
+
+
+def finish(res, kind, name, t0, digest, size):
+    """Turn an analyzer result into the API response and store it for reports."""
+    s = max(0.0, min(100.0, float(res.pop("score"))))
+    kind = res.pop("kind", kind)
+    labels = VERDICTS["writing" if kind in ("text", "code") else "media"]
+    level = "fake" if s >= 60 else "mixed" if s >= 40 else "real"
+    meta = {"File": name, "Type": kind.capitalize(), "Size": human_size(size), "SHA-256": digest, **res.pop("metadata", {})}
+    res.update(id=uuid.uuid4().hex, kind=kind, filename=name, fake=round(s, 1), level=level,
+               verdict=labels[("fake", "mixed", "real").index(level)], metadata=meta,
+               elapsed=round(time.time() - t0, 1), created=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    save_result(res); return res
+
+
+def kind_of(path, name):
     ext = os.path.splitext(name)[1].lower()
-    kind = next((k for k, v in EXT.items() if ext in v), None)
-    if not kind: raise HTTPException(400, "Unsupported file type")
-    try: res = getattr(A, "analyze_" + kind)(path)
+    return next((k for k, v in A.FORMATS.items() if ext in v), None) or A.sniff(path)
+
+
+def run(path, name):
+    kind = kind_of(path, name)
+    if not kind: raise HTTPException(400, "Unsupported file type. Upload an image, video, audio clip, document or source code file.")
+    t0 = time.time()
+    try: res = A.ANALYZERS[kind](path, name)
+    except A.InputError as e: raise HTTPException(400, str(e))
     except Exception:
         log.exception("Analysis failed for %s", name)  # details stay in the server console
-        raise HTTPException(422, "Could not analyze this file. It may be corrupted or in an unsupported format.")
-    s = res.pop("score"); res.update(kind=kind, filename=name, fake=round(s, 1),
-        verdict="Likely FAKE" if s >= 60 else "Suspicious" if s >= 40 else "Likely REAL", id=uuid.uuid4().hex)
-    save_result(res); return res
+        raise HTTPException(422, "Could not analyse this file. It may be damaged or in an unsupported format.")
+    return finish(res, kind, name, t0, sha256_file(path), os.path.getsize(path))
+
+
+def run_text(text, mode, name):
+    t0 = time.time()
+    try: res = A.analyze_text_str(text, mode, name)
+    except A.InputError as e: raise HTTPException(400, str(e))
+    data = text.encode("utf-8", "replace")
+    return finish(res, "text", name or ("Pasted code" if res["kind"] == "code" else "Pasted text"), t0,
+                  hashlib.sha256(data).hexdigest(), len(data))
+
 
 @app.post("/api/analyze")
 async def analyze(file: UploadFile = File(...)):
-    size = 0
-    with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(file.filename)[1]) as t:
+    size, name = 0, os.path.basename(file.filename or "upload")
+    with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(name)[1][:10]) as t:
         while chunk := await file.read(1024 * 1024):
             size += len(chunk)
             if size > MAX_BYTES: break
             t.write(chunk)
     try:
-        if size > MAX_BYTES: raise HTTPException(413, f"File too large ({MAX_BYTES // 2**20}MB max)")
-        return await run_in_threadpool(run, t.name, file.filename)  # heavy work off the event loop
+        if size > MAX_BYTES: raise HTTPException(413, f"File too large ({MAX_BYTES // 2**20} MB max)")
+        if size == 0: raise HTTPException(400, "The file is empty.")
+        return await run_in_threadpool(run, t.name, name)  # heavy work off the event loop
     finally: await run_in_threadpool(rm, t.name)
+
+
+@app.post("/api/analyze-text")
+def analyze_text(text: str = Form(...), mode: str = Form("auto")):
+    if len(text) > A.MAX_TEXT: raise HTTPException(413, f"Text is too long ({A.MAX_TEXT:,} characters max)")
+    return run_text(text, mode if mode in ("auto", "text", "code") else "auto", "")
+
 
 def check_host(url):
     """Allow only http(s) URLs whose host resolves to public (global) IP addresses."""
@@ -77,22 +139,39 @@ def check_host(url):
         if not ip.is_global: raise HTTPException(400, "Private addresses are blocked")
     return u
 
-def download(url, ext):
-    """Direct media download; every redirect hop is re-checked so it cannot reach internal hosts."""
+
+def fetch(url):
+    """GET a URL; every redirect hop is re-checked so it cannot reach internal hosts."""
     for _ in range(5):
         check_host(url)
-        r = requests.get(url, stream=True, timeout=15, allow_redirects=False)
+        r = requests.get(url, stream=True, timeout=15, allow_redirects=False, headers=UA)
         if not r.is_redirect: break
         url = urllib.parse.urljoin(url, r.headers["location"]); r.close()
     else: raise HTTPException(400, "Too many redirects")
+    if r.status_code >= 400:
+        r.close(); raise HTTPException(400, f"The link returned an error (HTTP {r.status_code}).")
+    return r
+
+
+def save_stream(r, ext):
     size = 0
     with r, tempfile.NamedTemporaryFile(delete=False, suffix=ext) as t:
         for chunk in r.iter_content(1024 * 1024):
             size += len(chunk)
             if size > MAX_BYTES: break
             t.write(chunk)
-    if size > MAX_BYTES: rm(t.name); raise HTTPException(400, f"File too large ({MAX_BYTES // 2**20}MB max)")
+    if size > MAX_BYTES: rm(t.name); raise HTTPException(400, f"File too large ({MAX_BYTES // 2**20} MB max)")
     return t.name
+
+
+def page_text(r):
+    raw = b""
+    with r:
+        for chunk in r.iter_content(1 << 16):
+            raw += chunk
+            if len(raw) > 3 << 20: break
+    return A.html_to_text(raw.decode(r.encoding or "utf-8", errors="replace"))
+
 
 def social(url):
     import yt_dlp
@@ -103,41 +182,94 @@ def social(url):
     try:
         with yt_dlp.YoutubeDL(o) as y: y.download([url])
     except BaseException as e:
-        log.warning("yt-dlp failed for %s: %s", url, e)
-        raise HTTPException(400, "Could not download this link (unsupported site, or YouTube may be blocking it). Download the video and upload the file instead.")
+        shutil.rmtree(d, ignore_errors=True); log.warning("yt-dlp failed for %s: %s", url, e)
+        raise HTTPException(400, "Could not download this link (unsupported site, or the site is blocking downloads). Download the video and upload the file instead.")
     fs = os.listdir(d)
-    if not fs: raise HTTPException(400, "Video skipped (longer than 5 minutes or blocked). Please upload a short clip file instead.")
-    return d + "/" + fs[0], fs[0]
+    if not fs:
+        shutil.rmtree(d, ignore_errors=True)
+        raise HTTPException(400, "Video skipped (longer than 5 minutes or blocked). Please upload a short clip file instead.")
+    return os.path.join(d, fs[0]), fs[0], d
+
+
+def is_social(host):
+    host = host.lower()
+    return any(host == d or host.endswith("." + d) for d in SOCIAL)
+
 
 @app.post("/api/analyze-url")
 def analyze_url(url: str = Form(...)):
+    url = url.strip()
+    if not re.match(r"(?i)^https?://", url): url = "https://" + url
+    u = check_host(url)
+    ext = os.path.splitext(u.path)[1].lower()
+    name = urllib.parse.unquote(os.path.basename(u.path)) or u.hostname
+    path = tmpdir = None
     try:
-        u = check_host(url)
-        ext = os.path.splitext(u.path)[1].lower()
-        if any(ext in v for v in EXT.values()):  # direct media link
-            path, name = download(url, ext), os.path.basename(u.path)
-        else: path, name = social(url)  # YouTube / Instagram / X / TikTok ... via yt-dlp
+        if is_social(u.hostname) and ext not in KNOWN_EXT:
+            path, name, tmpdir = social(url)  # YouTube / Instagram / X / TikTok ... via yt-dlp
+        else:
+            r = fetch(url)
+            ctype = r.headers.get("content-type", "").split(";")[0].strip().lower()
+            if ext in KNOWN_EXT:
+                path = save_stream(r, ext)
+            elif ctype.startswith(("image/", "video/", "audio/")) or ctype in ("application/pdf", "text/plain"):
+                e = {"image/jpeg": ".jpg", "audio/mpeg": ".mp3", "video/quicktime": ".mov"}.get(ctype) or mimetypes.guess_extension(ctype) or ""
+                path = save_stream(r, e); name = name if os.path.splitext(name)[1] else name + e
+            elif ctype in ("text/html", "application/xhtml+xml"):
+                text = page_text(r)
+                res = run_text(text, "text", (u.hostname + u.path)[:90])
+                res["findings"].insert(0, "Analysed the written text of the web page. To check a photo or video on the page, open it and paste its own link")
+                return res
+            else:
+                r.close(); path, name, tmpdir = social(url)
     except HTTPException: raise
     except Exception:
         log.exception("Download failed for %s", url)
         raise HTTPException(400, "Download failed. Check the link, or download the file and upload it instead.")
     try: return run(path, name)
-    finally: rm(path)
+    finally:
+        rm(path)
+        if tmpdir: shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+@app.get("/api/result/{rid}")
+def result(rid: str):
+    res = get_result(rid)
+    if res is None: raise HTTPException(404, "This result has expired. Results are kept for 1 hour while the server is running.")
+    return res
+
 
 @app.get("/api/report/{rid}")
 def get_report(rid: str):
     res = get_result(rid)
     if res is None: raise HTTPException(404, "Result not found (reports expire after 1 hour)")
+    stem = re.sub(r"[^\w.-]+", "_", os.path.splitext(res["filename"])[0])[:40] or "result"
     return Response(report.build(res), media_type="application/pdf",
-                    headers={"Content-Disposition": "attachment; filename=truthlens_report.pdf"})
+                    headers={"Content-Disposition": f'attachment; filename="truthlens_{stem}.pdf"'})
 
-@app.get("/")
-def home(): return FileResponse(BASE / "frontend" / "index.html")
+
+@app.get("/api/status")
+def status():
+    return {"max_upload_mb": MAX_BYTES // 2**20, "max_text": A.MAX_TEXT,
+            "formats": {k: sorted(v) for k, v in A.FORMATS.items()}, "models": A.model_status()}
+
+
+@app.get("/api/health")
+def health(): return {"ok": True}
+
+
+def page(fname):
+    def endpoint(): return FileResponse(FRONT / fname)
+    return endpoint
+
+
+for route, fname in (("/", "index.html"), ("/how-it-works", "how-it-works.html"), ("/about", "about.html")):
+    app.add_api_route(route, page(fname), methods=["GET"], include_in_schema=False)
+app.add_api_route("/favicon.ico", lambda: FileResponse(FRONT / "assets" / "favicon.svg", media_type="image/svg+xml"),
+                  methods=["GET"], include_in_schema=False)
+
 
 @app.exception_handler(Exception)
 async def _err(request, exc):
     log.error("Unhandled error on %s", request.url.path, exc_info=exc)
     return JSONResponse({"detail": "Internal server error. Check the server console for details."}, status_code=500)
-
-@app.get("/api/health")
-def health(): return {"ok": True}
