@@ -1,29 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 380" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <g transform="translate(30 30)">
     <rect width="140" height="100" rx="14" fill="#ffffff" stroke="#f4d3d9"/>
-    <circle cx="44" cy="38" r="10" fill="#f8c4ce"/><path d="M14 86l40-30 26 18 30-26 30 26v12H14z" fill="#f2aebc"/>
+    <circle cx="44" cy="38" r="10" fill="#f1cdd4"/><path d="M14 86l40-30 26 18 30-26 30 26v12H14z" fill="#e8b6c0"/>
   </g>
   <g transform="translate(186 30)">
     <rect width="140" height="100" rx="14" fill="#ffffff" stroke="#f4d3d9"/>
-    <circle cx="70" cy="50" r="22" fill="#f4d3d9"/><path d="M63 39v22l18-11z" fill="#c8102e"/>
+    <circle cx="70" cy="50" r="22" fill="#f4d3d9"/><path d="M63 39v22l18-11z" fill="#b95c70"/>
   </g>
   <g transform="translate(342 30)">
     <rect width="140" height="100" rx="14" fill="#ffffff" stroke="#f4d3d9"/>
-    <path d="M20 50h6M34 36v28M42 28v44M50 40v20M58 30v40M66 44v12M74 34v32M82 24v52M90 40v20M98 32v36M106 44v12M114 38v24" stroke="#c8102e" stroke-width="4"/>
+    <path d="M20 50h6M34 36v28M42 28v44M50 40v20M58 30v40M66 44v12M74 34v32M82 24v52M90 40v20M98 32v36M106 44v12M114 38v24" stroke="#b95c70" stroke-width="4"/>
   </g>
   <g transform="translate(30 146)">
     <rect width="140" height="100" rx="14" fill="#ffffff" stroke="#f4d3d9"/>
     <rect x="18" y="20" width="70" height="7" rx="3.5" fill="#ecd2d7"/><rect x="18" y="36" width="104" height="7" rx="3.5" fill="#ecd2d7"/><rect x="18" y="52" width="88" height="7" rx="3.5" fill="#ecd2d7"/><rect x="18" y="68" width="96" height="7" rx="3.5" fill="#ecd2d7"/>
   </g>
   <g transform="translate(186 146)">
-    <rect width="140" height="100" rx="14" fill="#ffffff" stroke="#c8102e" stroke-width="3"/>
+    <rect width="140" height="100" rx="14" fill="#ffffff" stroke="#b95c70" stroke-width="3"/>
     <circle cx="70" cy="44" r="20" fill="#d0ad90"/><path d="M48 40c0-18 10-26 22-26s22 8 22 24c-6-8-12-12-22-12s-16 6-22 14z" fill="#3a2b24"/>
     <path d="M40 100c2-20 14-30 30-30s28 10 30 30z" fill="#7a1d30"/>
     <circle cx="70" cy="46" r="30" fill="#f97066" opacity=".3"/>
   </g>
   <g transform="translate(342 146)">
     <rect width="140" height="100" rx="14" fill="#ffffff" stroke="#f4d3d9"/>
-    <path d="M58 34 40 50l18 16M82 34l18 16-18 16" stroke="#c8102e" stroke-width="4"/>
+    <path d="M58 34 40 50l18 16M82 34l18 16-18 16" stroke="#b95c70" stroke-width="4"/>
   </g>
   <g transform="translate(30 262)">
     <rect width="140" height="88" rx="14" fill="#ffffff" stroke="#f4d3d9"/>
@@ -34,10 +34,10 @@
     <circle cx="50" cy="44" r="12" fill="#47cd89" opacity=".25"/><path d="m44 44 5 5 9-10" stroke="#47cd89" stroke-width="3.5"/>
     <rect x="70" y="40" width="48" height="8" rx="4" fill="#ecd2d7"/>
   </g>
-  <circle cx="256" cy="196" r="74" stroke="#6b0f1f" stroke-width="10"/>
-  <path d="m310 250 56 56" stroke="#6b0f1f" stroke-width="16"/>
+  <circle cx="256" cy="196" r="74" stroke="#7a4351" stroke-width="10"/>
+  <path d="m310 250 56 56" stroke="#7a4351" stroke-width="16"/>
   <g transform="translate(212 294)">
-    <rect width="96" height="44" rx="12" fill="#c8102e"/>
+    <rect width="96" height="44" rx="12" fill="#b95c70"/>
     <circle cx="22" cy="22" r="6" fill="#ffffff"/>
     <text x="36" y="28" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">Fake</text>
   </g>

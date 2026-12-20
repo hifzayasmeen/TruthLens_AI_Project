@@ -262,13 +262,16 @@ def health(): return {"ok": True}
 
 
 def page(fname):
-    def endpoint(): return FileResponse(FRONT / fname)
+    # no-cache: the browser always asks for the latest page, so new links and styles show after an update
+    def endpoint(): return FileResponse(FRONT / fname, headers={"Cache-Control": "no-cache"})
     return endpoint
 
 
 # Page order: Home (about the site), How it works, Analyze (the tool)
 for route, fname in (("/", "index.html"), ("/how-it-works", "how-it-works.html"), ("/analyze", "analyze.html")):
     app.add_api_route(route, page(fname), methods=["GET"], include_in_schema=False)
+    # the same page also answers at its file name, e.g. /analyze.html
+    app.add_api_route("/" + fname, page(fname), methods=["GET"], include_in_schema=False)
 app.add_api_route("/about", lambda: RedirectResponse("/", status_code=301), methods=["GET"], include_in_schema=False)
 app.add_api_route("/favicon.ico", lambda: FileResponse(FRONT / "assets" / "favicon.svg", media_type="image/svg+xml"),
                   methods=["GET"], include_in_schema=False)

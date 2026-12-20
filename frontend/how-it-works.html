@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it works | TruthLens AI</title>
 <meta name="description" content="The checks, models and scoring behind TruthLens AI.">
-<meta name="theme-color" content="#c8102e">
+<meta name="theme-color" content="#f6dfe3">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -32,8 +32,8 @@
         <h1>How TruthLens reaches a verdict.</h1>
         <p class="lede">Every check combines classic forensic signals with deep learning models. Each signal gets a score from 0 to 100 and the weighted result becomes the final probability.</p>
         <div class="hero-actions">
-          <a class="btn white" href="/analyze"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg> Try it now</a>
-          <a class="btn outline-white" href="#checks"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#grid"/></svg> See every check</a>
+          <a class="btn" href="/analyze"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg> Try it now</a>
+          <a class="btn ghost" href="#checks"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#grid"/></svg> See every check</a>
         </div>
       </div>
       <img class="hero-art" src="/assets/img/method.svg" width="540" height="320" alt="Pipeline illustration: upload, prepare, analyse, score and PDF report">
@@ -120,11 +120,11 @@
           <li><b>Human traces</b><span>TODO notes, commented out code, quick debug prints and mixed tabs lower the score.</span></li>
           </ul>
         </div>
-        <div class="card pad-lg" style="background:var(--primary);border-color:var(--primary);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:flex-start">
-          <div class="tile" style="background:rgba(255,255,255,.16);color:#fff"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#zap"/></svg></div>
-          <h2 style="color:#fff">Try it on your own content</h2>
+        <div class="card pad-lg" style="background:var(--hero);border-color:var(--line-2);display:flex;flex-direction:column;justify-content:center;align-items:flex-start">
+          <div class="tile" style="background:var(--surface)"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#zap"/></svg></div>
+          <h2>Try it on your own content</h2>
           <p style="color:var(--hero-muted);margin:10px 0 22px">Every check on this page runs automatically. Upload a photo, a clip, a voice note, an essay or a script and see which signals fire.</p>
-          <a class="btn white" href="/analyze">Start analyzing <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></a>
+          <a class="btn" href="/analyze">Start analyzing <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></a>
         </div>
       </div>
     </div>
@@ -181,7 +181,7 @@
   <section class="cta">
     <div class="wrap">
       <div><h2>Ready to check something?</h2><p>Upload a file, paste a link or paste text. It takes a few seconds.</p></div>
-      <a class="btn white" href="/analyze">Start analyzing <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></a>
+      <a class="btn" href="/analyze">Start analyzing <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></a>
     </div>
   </section>
 </main>
@@ -208,6 +208,6 @@
     <div class="wrap"><span>&copy; 2026 TruthLens AI. Semester project.</span><span>Results are automated estimates and not legal proof.</span></div>
   </div>
 </footer>
-<script src="/assets/site.js"></script>
+<script src="/assets/site.js?v=4"></script>
 </body>
 </html>

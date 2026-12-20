@@ -15,7 +15,8 @@ if errorlevel 1 (
     if errorlevel 1 goto fail
     copy /y requirements.txt venv\requirements.installed >nul
 )
-"venv\Scripts\python.exe" -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+rem --reload restarts the server by itself when a file in backend\ changes
+"venv\Scripts\python.exe" -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir backend
 pause
 exit /b 0
 

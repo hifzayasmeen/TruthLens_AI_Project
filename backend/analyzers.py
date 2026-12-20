@@ -88,8 +88,14 @@ def _b64(img):
     b = io.BytesIO(); img.save(b, "PNG"); return base64.b64encode(b.getvalue()).decode()
 
 
-def colorize(h):  # h in 0..1 -> RGB heatmap (blue low, green middle, red high)
-    return np.stack([h * 255, (1 - abs(h - .5) * 2) * 180, (1 - h) * 120], -1).astype("uint8")
+# Heatmap colour scale matching the site theme: cream (low), soft amber, rose, deep red (high)
+RAMP_STOPS = (0, .35, .65, 1)
+RAMP_RGB = ((250, 240, 235), (240, 200, 150), (220, 110, 120), (175, 35, 60))
+
+
+def colorize(h):  # h in 0..1 -> RGB heatmap
+    h = np.clip(np.asarray(h, dtype=float), 0, 1)
+    return np.stack([np.interp(h, RAMP_STOPS, [c[i] for c in RAMP_RGB]) for i in range(3)], -1).astype("uint8")
 
 
 def clip(v):

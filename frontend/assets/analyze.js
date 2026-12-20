@@ -5,8 +5,8 @@
   const HISTORY_KEY = 'truthlens.history';
   const KIND = { image: 'Image', video: 'Video', audio: 'Audio', text: 'Text', code: 'Code' };
   const FALLBACK_MB = 50;
-  // the same colour ramp the server uses for heatmaps (blue low, red high)
-  const RAMP = [0, .25, .5, .75, 1].map(h => `rgb(${Math.round(h * 255)},${Math.round((1 - Math.abs(h - .5) * 2) * 180)},${Math.round((1 - h) * 120)})`);
+  // same colour scale as the server heatmap: cream (low), soft amber, rose, deep red (high)
+  const RAMP = ['rgb(250,240,235)', 'rgb(240,200,150)', 'rgb(220,110,120)', 'rgb(175,35,60)'];
   const TYPES = [
     { kind: 'image', title: 'Images', text: 'AI generated photos, face swaps and edited pictures.', tab: 'file' },
     { kind: 'video', title: 'Video', text: 'Deepfake faces, lip sync mismatch and frame tampering.', tab: 'file' },
