@@ -18,7 +18,9 @@ log = logging.getLogger("uvicorn.error")
 app = FastAPI(title="TruthLens AI")
 app.mount("/assets", StaticFiles(directory=FRONT / "assets"), name="assets")
 
-MAX_BYTES = int(os.getenv("MAX_UPLOAD_MB", "50")) * 1024 * 1024
+# Vercel sets VERCEL=1. Its functions accept request bodies up to 4.5 MB, so uploads are capped at 4 MB there.
+ON_VERCEL = bool(os.getenv("VERCEL"))
+MAX_BYTES = int(os.getenv("MAX_UPLOAD_MB", "4" if ON_VERCEL else "50")) * 1024 * 1024
 MAX_RESULTS, RESULT_TTL = 200, 3600  # keep at most 200 results, each for 1 hour
 RESULTS, _lock = OrderedDict(), threading.Lock()  # id -> (created_at, result), oldest first
 KNOWN_EXT = set().union(*A.FORMATS.values())
@@ -242,13 +244,34 @@ def result(rid: str):
     return res
 
 
+def pdf_response(res):
+    stem = re.sub(r"[^\w.-]+", "_", os.path.splitext(str(res["filename"]))[0])[:40] or "result"
+    return Response(report.build(res), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="truthlens_{stem}.pdf"'})
+
+
 @app.get("/api/report/{rid}")
 def get_report(rid: str):
     res = get_result(rid)
     if res is None: raise HTTPException(404, "Result not found (reports expire after 1 hour)")
-    stem = re.sub(r"[^\w.-]+", "_", os.path.splitext(res["filename"])[0])[:40] or "result"
-    return Response(report.build(res), media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="truthlens_{stem}.pdf"'})
+    return pdf_response(res)
+
+
+@app.post("/api/report")
+async def post_report(request: Request):
+    """Build the PDF from a result the browser already has. Used when this server no longer holds the result,
+    for example on Vercel, where each request can reach a different server instance."""
+    try:
+        res = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid result data")
+    need = ("kind", "filename", "fake", "verdict", "level", "signals", "findings", "metadata")
+    if not isinstance(res, dict) or any(k not in res for k in need):
+        raise HTTPException(400, "Invalid result data")
+    try:
+        return await run_in_threadpool(pdf_response, res)
+    except Exception:
+        raise HTTPException(400, "Could not build a report from this result")
 
 
 @app.get("/api/status")

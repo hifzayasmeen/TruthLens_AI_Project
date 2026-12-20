@@ -202,6 +202,26 @@
         () => { setCopied(true); setTimeout(() => setCopied(false), 1800); },
         () => window.prompt('Copy this link', link));
     };
+    const [saving, setSaving] = useState(false);
+    // Ask the server for the stored result's PDF. If that server no longer has it (results live in memory,
+    // and on Vercel a request can reach another instance), send the result itself and get the PDF back.
+    const download = async () => {
+      setSaving(true);
+      try {
+        let resp = await fetch('/api/report/' + encodeURIComponent(r.id));
+        if (resp.status === 404) resp = await fetch('/api/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) });
+        if (!resp.ok) throw new Error();
+        const url = URL.createObjectURL(await resp.blob());
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'truthlens_' + ((r.filename || '').replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_').slice(0, 40) || 'result') + '.pdf';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (e) {
+        window.alert('The report could not be created. Please run the check again.');
+      }
+      setSaving(false);
+    };
     const noun = r.kind === 'text' || r.kind === 'code' ? 'written by AI' : 'AI generated or manipulated';
     return html`
       <section className="result" ref=${innerRef} aria-live="polite">
@@ -219,7 +239,7 @@
               </div>
             </div>
             <div className="actions">
-              <a className="btn" href=${'/api/report/' + r.id} download>${I('download', 'sm')} Download PDF report</a>
+              <button className="btn" onClick=${download} disabled=${saving}>${I('download', 'sm')} ${saving ? 'Preparing PDF' : 'Download PDF report'}</button>
               <button className="btn ghost" onClick=${copy}>${I('copy', 'sm')} ${copied ? 'Link copied' : 'Copy result link'}</button>
               <button className="btn ghost" onClick=${onReset}>${I('refresh', 'sm')} New check</button>
             </div>
@@ -248,7 +268,8 @@
 
   function History({ items, onOpen, onClear, busy }) {
     return html`
-      <section className="section">
+      <section className="block">
+        <div className="wrap">
         <div className="section-title">
           <p className="eyebrow">${I('history', 'sm')} Your activity</p>
           <h2>Recent checks</h2><p>Saved in this browser only. Results can be reopened for 1 hour while the server is running.</p>
@@ -269,6 +290,7 @@
                 </tr>`)}
               </tbody>
             </table></div>`}
+        </div>
         </div>
       </section>`;
   }
@@ -381,7 +403,8 @@
         </div>
       </section>
 
-      <div className="wrap" style=${{ paddingBottom: '96px' }}>
+      <section className="block tool">
+      <div className="wrap">
         <div className="card pad-lg checker" id="check" ref=${checkRef}>
           <div className="checker-top">
             <div className="seg" role="tablist" aria-label="Input type">
@@ -407,8 +430,11 @@
         </div>
 
         ${res && html`<${Result} r=${res} onReset=${reset} innerRef=${resRef} />`}
+      </div>
+      </section>
 
-        <section className="section">
+      <section className="block soft">
+        <div className="wrap">
           <div className="section-title">
             <p className="eyebrow">${I('grid', 'sm')} Supported content</p>
             <h2>What you can check</h2><p>Pick a type to jump to the right input.</p>
@@ -423,12 +449,11 @@
                 ${info && html`<div className="chips">${info.formats[t.kind].slice(0, 4).map(e => html`<span key=${e} className="chip">${e.slice(1)}</span>`)}</div>`}
               </button>`)}
           </div>
-        </section>
+        </div>
+      </section>
 
-
-        <${History} items=${hist} onOpen=${openResult} busy=${!!busy}
-          onClear=${() => { setHist([]); saveHistory([]); }} />
-      </div>`;
+      <${History} items=${hist} onOpen=${openResult} busy=${!!busy}
+        onClear=${() => { setHist([]); saveHistory([]); }} />`;
   }
 
   ReactDOM.createRoot(document.getElementById('app')).render(html`<${App} />`);

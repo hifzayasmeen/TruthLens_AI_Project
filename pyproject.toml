@@ -1,0 +1,26 @@
+[project]
+name = "truthlens-ai"
+version = "1.0.0"
+description = "Deepfake and AI content detector for images, video, audio, writing and code"
+requires-python = ">=3.12"
+# Dependencies for the Vercel deployment. The optional AI models (torch, torchvision, timm,
+# transformers) and librosa do not fit in a Vercel function, so they are left out here:
+# forensic checks run without them and audio uses backend/audio_lite.py.
+# For local use install everything with: pip install -r requirements.txt
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn==0.32.1",
+    "python-multipart==0.0.20",
+    "pillow==12.2.0",
+    "numpy==2.4.6",
+    "opencv-python-headless==4.14.0.94",
+    "soundfile==0.14.0",
+    "reportlab==5.0.0",
+    "pypdf==6.14.2",
+    "requests==2.34.2",
+    "yt-dlp>=2026.12.12",
+]
+
+[tool.vercel]
+# The FastAPI app lives in backend/main.py, which is not one of the places Vercel checks by default
+entrypoint = "backend.main:app"

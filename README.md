@@ -11,6 +11,12 @@ Easy start on Windows: double-click run.bat, then open http://127.0.0.1:8000
 
 Works immediately with built-in forensic analysis. No internet is needed for the website itself (React is bundled in frontend/assets/vendor).
 
+## Deploy on Vercel
+The repository is ready for Vercel: `pyproject.toml` points Vercel to the app (`entrypoint = "backend.main:app"`) and lists a smaller set of dependencies.
+- PyTorch, Transformers and librosa are left out because they do not fit in a Vercel function (500 MB). The forensic checks run without them, and audio uses `backend/audio_lite.py`, a numpy version of the librosa functions that gives the same scores.
+- Vercel accepts request bodies up to 4.5 MB, so uploads are limited to 4 MB there (50 MB locally). Audio on Vercel can be WAV, FLAC, OGG or MP3.
+- Results are kept in memory, so on Vercel a result link can expire sooner. The PDF report is then built from the result already shown in the browser.
+
 ## Pages
 | URL | Page |
 | --- | --- |

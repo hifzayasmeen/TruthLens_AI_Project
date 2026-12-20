@@ -306,7 +306,8 @@ def analyze_video(path, name=""):
 
 def lip_sync(path):
     """Correlate mouth-region motion with audio loudness; low correlation = possible lip-sync fake."""
-    import cv2, librosa
+    import cv2
+    librosa = audio_lib()
     cap = cv2.VideoCapture(path); fps = cap.get(5) or 25; k = 0; prev = None; mot, t = [], []
     while k < 900:
         ok, fr = cap.read()
@@ -326,8 +327,17 @@ def lip_sync(path):
 
 
 # ---------------------------------------------------------------- audio
+def audio_lib():
+    """librosa when installed, otherwise the numpy version in audio_lite.py (used on Vercel, where librosa does not fit)."""
+    try:
+        import librosa
+    except ImportError:
+        import audio_lite as librosa
+    return librosa
+
+
 def analyze_audio(path, name=""):
-    import librosa
+    librosa = audio_lib()
     y, sr = librosa.load(path, sr=16000, duration=30)
     if len(y) < sr: raise InputError("The audio is shorter than one second, which is too short to analyse.")
     S = np.abs(librosa.stft(y)); fr = librosa.fft_frequencies(sr=sr)
