@@ -1,4 +1,4 @@
-import os, re, time, uuid, shutil, hashlib, logging, mimetypes, tempfile, threading, ipaddress, socket, urllib.parse
+import os, re, sys, time, uuid, shutil, hashlib, logging, mimetypes, tempfile, threading, ipaddress, socket, urllib.parse
 from collections import OrderedDict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -7,10 +7,13 @@ from fastapi import FastAPI, UploadFile, File, HTTPException, Form, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response, JSONResponse
 from fastapi.staticfiles import StaticFiles
-import analyzers as A, report
 
-BASE = Path(__file__).resolve().parent  # paths work no matter which folder the server is started from
-FRONT = BASE / "frontend"
+BASE = Path(__file__).resolve().parent  # backend/
+ROOT = BASE.parent                      # repository root; paths work no matter where the server is started
+sys.path.insert(0, str(BASE))           # lets `uvicorn backend.main:app` import the sibling modules below
+import analyzers as A, report  # noqa: E402
+
+FRONT = ROOT / "frontend"
 log = logging.getLogger("uvicorn.error")
 app = FastAPI(title="TruthLens AI")
 app.mount("/assets", StaticFiles(directory=FRONT / "assets"), name="assets")

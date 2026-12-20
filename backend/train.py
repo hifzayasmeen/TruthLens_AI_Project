@@ -1,12 +1,14 @@
 """Training for the detectors.
- 1) frames : python train.py frames videos/real data/ff/real   (repeat for fake -> data/ff/fake)
- 2) image  : python train.py image data/ff --arch efficientnet_b0    (also: legacy_xception)
- 3) audio  : python train.py audio data/asv      (folders real/ and fake/ with .wav; e.g. ASVspoof)
-Datasets: FaceForensics++, DFDC (videos -> 'frames'), ASVspoof (audio). Output goes to weights/."""
+ 1) frames : python backend/train.py frames videos/real data/ff/real   (repeat for fake -> data/ff/fake)
+ 2) image  : python backend/train.py image data/ff --arch efficientnet_b0    (also: legacy_xception)
+ 3) audio  : python backend/train.py audio data/asv      (folders real/ and fake/ with .wav; e.g. ASVspoof)
+Datasets: FaceForensics++, DFDC (videos -> 'frames'), ASVspoof (audio). Run from the repository root. Output goes to weights/ in the repository root."""
 import sys, os, glob, argparse
+from pathlib import Path
+WEIGHTS = Path(__file__).resolve().parent.parent / "weights"
 ap = argparse.ArgumentParser(); ap.add_argument("mode"); ap.add_argument("a"); ap.add_argument("b", nargs="?")
 ap.add_argument("--arch", default="efficientnet_b0"); ap.add_argument("--epochs", type=int, default=3); n = ap.parse_args()
-os.makedirs("weights", exist_ok=True)
+os.makedirs(WEIGHTS, exist_ok=True)
 if n.mode == "frames":
     import cv2; os.makedirs(n.b, exist_ok=True); fc = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
     for v in glob.glob(n.a + "/*"):
@@ -28,7 +30,7 @@ elif n.mode == "image":
         for x, y in dl:
             l = torch.nn.functional.binary_cross_entropy_with_logits(m(x)[:, 0], (y == fake).float()); opt.zero_grad(); l.backward(); opt.step()
         print("epoch", e, "loss", float(l))
-    torch.save(m.state_dict(), f"weights/{n.arch}.pt")
+    torch.save(m.state_dict(), WEIGHTS / f"{n.arch}.pt")
 elif n.mode == "audio":
     import torch, librosa
     from transformers import AutoFeatureExtractor, Wav2Vec2ForSequenceClassification
@@ -40,4 +42,4 @@ elif n.mode == "audio":
             w, _ = librosa.load(f, sr=16000, duration=4); x = fe(w, sampling_rate=16000, return_tensors="pt")
             l = m(**x, labels=torch.tensor([y])).loss; opt.zero_grad(); l.backward(); opt.step()
         print("epoch", e, "loss", float(l))
-    m.save_pretrained("weights/wav2vec2"); fe.save_pretrained("weights/wav2vec2")
+    m.save_pretrained(WEIGHTS / "wav2vec2"); fe.save_pretrained(WEIGHTS / "wav2vec2")

@@ -647,6 +647,6 @@ def model_status():
            {"name": "RoBERTa AI text detector", "use": "Text", "active": hf, "how": "Set USE_HF=1 before starting the server"}]
     for arch in models.CNNS:
         out.append({"name": models.LABELS.get(arch, arch), "use": "Images and video frames", "active": models.has_weights(arch),
-                    "how": f"Train with: python train.py image data/ff --arch {arch}"})
-    out.append({"name": "wav2vec2", "use": "Audio", "active": models.has_w2v(), "how": "Train with: python train.py audio data/asv"})
+                    "how": f"Train with: python backend/train.py image data/ff --arch {arch}"})
+    out.append({"name": "wav2vec2", "use": "Audio", "active": models.has_w2v(), "how": "Train with: python backend/train.py audio data/asv"})
     return out

@@ -5,7 +5,7 @@ Checks whether an image, video, audio clip, document, web page or piece of sourc
 ## Run
     python -m venv venv && venv\Scripts\activate      (Linux/Mac: source venv/bin/activate)
     pip install -r requirements.txt
-    uvicorn main:app --reload          -> http://127.0.0.1:8000
+    uvicorn backend.main:app --reload          -> http://127.0.0.1:8000   (run from the repository root)
 
 Easy start on Windows: double-click run.bat, then open http://127.0.0.1:8000
 
@@ -42,9 +42,9 @@ Files with an unknown extension are identified from their content.
 ## Turn on the AI models
 - Vision Transformer (images) and RoBERTa (text), pretrained:  set USE_HF=1
 - EfficientNet / XceptionNet (train on FaceForensics++ / DFDC):
-      python train.py frames videos/real data/ff/real ; python train.py frames videos/fake data/ff/fake
-      python train.py image data/ff --arch efficientnet_b0 ; python train.py image data/ff --arch legacy_xception
-- wav2vec2 voice-clone detector (ASVspoof):  python train.py audio data/asv   (folders real/ and fake/)
+      python backend/train.py frames videos/real data/ff/real ; python backend/train.py frames videos/fake data/ff/fake
+      python backend/train.py image data/ff --arch efficientnet_b0 ; python backend/train.py image data/ff --arch legacy_xception
+- wav2vec2 voice-clone detector (ASVspoof):  python backend/train.py audio data/asv   (folders real/ and fake/)
 
 Weights are saved in weights/ and loaded automatically on the next server start. The How it works page shows which models are active.
 
