@@ -11,12 +11,14 @@ from fastapi.staticfiles import StaticFiles
 BASE = Path(__file__).resolve().parent  # backend/
 ROOT = BASE.parent                      # repository root; paths work no matter where the server is started
 sys.path.insert(0, str(BASE))           # lets `uvicorn backend.main:app` import the sibling modules below
+import auth  # noqa: E402  (first: it also reads the optional .env file)
 import analyzers as A, report  # noqa: E402
 
 FRONT = ROOT / "frontend"
 log = logging.getLogger("uvicorn.error")
 app = FastAPI(title="TruthLens AI")
 app.mount("/assets", StaticFiles(directory=FRONT / "assets"), name="assets")
+app.include_router(auth.router)  # /login and /signup APIs, Google and GitHub sign in
 
 # Vercel sets VERCEL=1. Its functions accept request bodies up to 4.5 MB, so uploads are capped at 4 MB there.
 ON_VERCEL = bool(os.getenv("VERCEL"))
@@ -290,8 +292,9 @@ def page(fname):
     return endpoint
 
 
-# Page order: Home (about the site), How it works, Analyze (the tool)
-for route, fname in (("/", "index.html"), ("/how-it-works", "how-it-works.html"), ("/analyze", "analyze.html")):
+# Page order: Home (about the site), How it works, Analyze (the tool), then the account pages
+for route, fname in (("/", "index.html"), ("/how-it-works", "how-it-works.html"), ("/analyze", "analyze.html"),
+                     ("/login", "login.html"), ("/signup", "signup.html")):
     app.add_api_route(route, page(fname), methods=["GET"], include_in_schema=False)
     # the same page also answers at its file name, e.g. /analyze.html
     app.add_api_route("/" + fname, page(fname), methods=["GET"], include_in_schema=False)

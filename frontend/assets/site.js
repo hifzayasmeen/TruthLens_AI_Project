@@ -9,7 +9,76 @@
     return '<svg class="i" aria-hidden="true"><use href="/assets/icons.svg#' + name + '"/></svg>';
   }
 
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (k === 'text') n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (c) { n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function svgIcon(name) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    var u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true');
+    u.setAttribute('href', '/assets/icons.svg#' + name); s.appendChild(u);
+    return s;
+  }
+  function picture(user) {
+    var p = el('span', { 'class': 'pic', 'aria-hidden': 'true' });
+    var initials = (user.name || user.email || '?').split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+    if (user.avatar) {
+      var img = el('img', { src: user.avatar, alt: '', referrerpolicy: 'no-referrer' });
+      img.onerror = function () { p.textContent = initials; };
+      p.appendChild(img);
+    } else p.textContent = initials;
+    return p;
+  }
+
+  /* Header account area: "Log in" for visitors, a picture and menu for logged in users. */
+  function renderAccount(box, user) {
+    box.textContent = '';
+    var page = location.pathname;
+    if (!user) {
+      if (page === '/login' || page === '/signup') { box.hidden = true; return; }
+      var here = page + location.search;
+      box.appendChild(el('a', { 'class': 'login-link', href: '/login?next=' + encodeURIComponent(here) }, [svgIcon('user'), 'Log in']));
+      box.hidden = false;
+      return;
+    }
+    var first = (user.name || '').split(/\s+/)[0] || 'Account';
+    var btn = el('button', { 'class': 'acct-btn', type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Account menu for ' + (user.name || user.email) },
+      [picture(user), el('span', { 'class': 'nm', text: first })]);
+    var via = { google: 'Google', github: 'GitHub' }[user.via] || 'Email';
+    var out = el('button', { type: 'button' }, [svgIcon('logout'), 'Log out']);
+    var menu = el('div', { 'class': 'acct-menu', role: 'menu', hidden: '' }, [
+      el('div', { 'class': 'who' }, [el('b', { text: user.name || 'Signed in' }), el('span', { text: user.email || 'No email shared' }),
+        el('span', { 'class': 'via', text: 'Signed in with ' + via })]),
+      el('a', { href: '/analyze', role: 'menuitem' }, [svgIcon('target'), 'Analyze a file']),
+      out
+    ]);
+    out.setAttribute('role', 'menuitem');
+    function toggle(open) { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
+    btn.addEventListener('click', function (e) { e.stopPropagation(); toggle(menu.hidden); });
+    document.addEventListener('click', function (e) { if (!box.contains(e.target)) toggle(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { toggle(false); btn.focus(); } });
+    out.addEventListener('click', function () {
+      out.disabled = true;
+      fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .finally(function () { location.href = '/'; });
+    });
+    box.appendChild(btn); box.appendChild(menu);
+    box.hidden = false;
+  }
+
+  // Pages can wait for this to know who is logged in: TruthLens.auth.then(function (me) { ... })
+  window.TruthLens = window.TruthLens || {};
+  window.TruthLens.auth = fetch('/api/auth/me', { credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.json() : { user: null, providers: [] }; })
+    .catch(function () { return { user: null, providers: [] }; });
+
   document.addEventListener('DOMContentLoaded', function () {
+    var acct = document.getElementById('account');
+    if (acct) window.TruthLens.auth.then(function (me) { renderAccount(acct, me.user); });
+
     var header = document.querySelector('.top');
     var mb = document.getElementById('menu-toggle');
     if (mb && header) {
