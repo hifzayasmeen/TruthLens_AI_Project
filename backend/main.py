@@ -12,13 +12,14 @@ BASE = Path(__file__).resolve().parent  # backend/
 ROOT = BASE.parent                      # repository root; paths work no matter where the server is started
 sys.path.insert(0, str(BASE))           # lets `uvicorn backend.main:app` import the sibling modules below
 import auth  # noqa: E402  (first: it also reads the optional .env file)
-import analyzers as A, report  # noqa: E402
+import analyzers as A, report, profile  # noqa: E402
 
 FRONT = ROOT / "frontend"
 log = logging.getLogger("uvicorn.error")
 app = FastAPI(title="TruthLens AI")
 app.mount("/assets", StaticFiles(directory=FRONT / "assets"), name="assets")
 app.include_router(auth.router)  # /login and /signup APIs, Google sign in
+app.include_router(profile.router)  # profile settings and each user's saved history
 
 # Vercel sets VERCEL=1. Its functions accept request bodies up to 4.5 MB, so uploads are capped at 4 MB there.
 ON_VERCEL = bool(os.getenv("VERCEL"))
@@ -113,8 +114,14 @@ def run_text(text, mode, name):
                   hashlib.sha256(data).hexdigest(), len(data))
 
 
+def saved(request, response, res):
+    """Add the check to the user's history when someone is logged in. `saved` tells the page if it worked."""
+    res["saved"] = profile.record(request, response, res)
+    return res
+
+
 @app.post("/api/analyze")
-async def analyze(file: UploadFile = File(...)):
+async def analyze(request: Request, response: Response, file: UploadFile = File(...)):
     size, name = 0, os.path.basename(file.filename or "upload")
     with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(name)[1][:10]) as t:
         while chunk := await file.read(1024 * 1024):
@@ -124,14 +131,15 @@ async def analyze(file: UploadFile = File(...)):
     try:
         if size > MAX_BYTES: raise HTTPException(413, f"File too large ({MAX_BYTES // 2**20} MB max)")
         if size == 0: raise HTTPException(400, "The file is empty.")
-        return await run_in_threadpool(run, t.name, name)  # heavy work off the event loop
+        res = await run_in_threadpool(run, t.name, name)  # heavy work off the event loop
     finally: await run_in_threadpool(rm, t.name)
+    return await run_in_threadpool(saved, request, response, res)
 
 
 @app.post("/api/analyze-text")
-def analyze_text(text: str = Form(...), mode: str = Form("auto")):
+def analyze_text(request: Request, response: Response, text: str = Form(...), mode: str = Form("auto")):
     if len(text) > A.MAX_TEXT: raise HTTPException(413, f"Text is too long ({A.MAX_TEXT:,} characters max)")
-    return run_text(text, mode if mode in ("auto", "text", "code") else "auto", "")
+    return saved(request, response, run_text(text, mode if mode in ("auto", "text", "code") else "auto", ""))
 
 
 def check_host(url):
@@ -204,7 +212,11 @@ def is_social(host):
 
 
 @app.post("/api/analyze-url")
-def analyze_url(url: str = Form(...)):
+def analyze_url(request: Request, response: Response, url: str = Form(...)):
+    return saved(request, response, check_url(url))
+
+
+def check_url(url):
     url = url.strip()
     if not re.match(r"(?i)^https?://", url): url = "https://" + url
     u = check_host(url)
@@ -294,7 +306,7 @@ def page(fname):
 
 # Page order: Home (about the site), How it works, Analyze (the tool), then the account pages
 for route, fname in (("/", "index.html"), ("/how-it-works", "how-it-works.html"), ("/analyze", "analyze.html"),
-                     ("/login", "login.html"), ("/signup", "signup.html")):
+                     ("/login", "login.html"), ("/signup", "signup.html"), ("/profile", "profile.html")):
     app.add_api_route(route, page(fname), methods=["GET"], include_in_schema=False)
     # the same page also answers at its file name, e.g. /analyze.html
     app.add_api_route("/" + fname, page(fname), methods=["GET"], include_in_schema=False)

@@ -47,11 +47,13 @@
     var first = (user.name || '').split(/\s+/)[0] || 'Account';
     var btn = el('button', { 'class': 'acct-btn', type: 'button', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Account menu for ' + (user.name || user.email) },
       [picture(user), el('span', { 'class': 'nm', text: first })]);
-    var via = { google: 'Google', github: 'GitHub' }[user.via] || 'Email';
+    var via = { google: 'Google' }[user.via] || 'Email';
     var out = el('button', { type: 'button' }, [svgIcon('logout'), 'Log out']);
     var menu = el('div', { 'class': 'acct-menu', role: 'menu', hidden: '' }, [
       el('div', { 'class': 'who' }, [el('b', { text: user.name || 'Signed in' }), el('span', { text: user.email || 'No email shared' }),
         el('span', { 'class': 'via', text: 'Signed in with ' + via })]),
+      el('a', { href: '/profile', role: 'menuitem' }, [svgIcon('user'), 'Profile settings']),
+      el('a', { href: '/profile#history', role: 'menuitem' }, [svgIcon('history'), 'My history']),
       el('a', { href: '/analyze', role: 'menuitem' }, [svgIcon('target'), 'Analyze a file']),
       out
     ]);
@@ -78,6 +80,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     var acct = document.getElementById('account');
     if (acct) window.TruthLens.auth.then(function (me) { renderAccount(acct, me.user); });
+    // The profile page calls this after a change so the header shows the new name at once
+    window.TruthLens.showUser = function (user) { if (acct) renderAccount(acct, user); };
 
     var header = document.querySelector('.top');
     var mb = document.getElementById('menu-toggle');

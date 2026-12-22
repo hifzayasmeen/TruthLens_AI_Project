@@ -76,11 +76,12 @@ SUPABASE = bool(SB_URL and SB_KEY)
 _sb_settings, _sb_settings_at = {}, 0.0
 
 
-def _sb(path, body, **params):
-    """POST to the Supabase Auth API. Returns (HTTP status, JSON body as a dict)."""
+def _sb(path, body, token=None, method="POST", **params):
+    """Call the Supabase Auth API, as the user when `token` is given. Returns (HTTP status, JSON body as a dict)."""
+    headers = {"apikey": SB_KEY, "Content-Type": "application/json"}
+    if token: headers["Authorization"] = f"Bearer {token}"
     try:
-        r = requests.post(f"{SB_URL}/auth/v1{path}", params=params, json=body, timeout=15,
-                          headers={"apikey": SB_KEY, "Content-Type": "application/json"})
+        r = requests.request(method, f"{SB_URL}/auth/v1{path}", params=params, json=body, timeout=15, headers=headers)
     except requests.RequestException:
         log.exception("Supabase Auth could not be reached")
         raise HTTPException(503, "The account service could not be reached. Please try again in a moment.")
@@ -112,7 +113,8 @@ def _sb_user(u):
     """Turn a Supabase user into the dict kept in the session cookie."""
     meta = u.get("user_metadata") or {}
     email = (u.get("email") or meta.get("email") or "").strip().lower() or None
-    name = " ".join(str(meta.get("name") or meta.get("full_name") or meta.get("user_name") or "").split())[:80]
+    # display_name is set in Profile settings. Google rewrites name and full_name at every sign in.
+    name = " ".join(str(meta.get("display_name") or meta.get("name") or meta.get("full_name") or "").split())[:80]
     avatar = meta.get("avatar_url") or meta.get("picture")
     return {"id": u["id"], "name": name or (email.split("@")[0] if email else "User"), "email": email,
             "avatar": avatar if str(avatar or "").startswith("https://") else None}
@@ -234,15 +236,62 @@ def _public(u):
     return {"id": u["id"], "name": u["name"], "email": u["email"], "avatar": u["avatar"], "via": u.get("via", "email")}
 
 
-def _start_session(resp, request, user, via):
-    data = {"id": user["id"], "name": user["name"], "email": user["email"], "avatar": user["avatar"], "via": via}
-    resp.set_cookie(SESSION_COOKIE, sign("session", data, SESSION_AGE), max_age=SESSION_AGE, httponly=True,
-                    samesite="lax", secure=_secure(request), path="/")
+def _tokens(d):
+    """The parts of a Supabase session kept in the login cookie, so the server can act as the user."""
+    exp = d.get("expires_at") or time.time() + int(d.get("expires_in") or 3600)
+    return {"at": d["access_token"], "rt": d.get("refresh_token"), "ae": int(exp)} if d.get("access_token") else {}
+
+
+def _set_session(resp, request, data):
+    data = {k: v for k, v in data.items() if k not in ("k", "exp")}
+    token = sign("session", data, SESSION_AGE)
+    if len(token) > 3900:  # browsers drop cookies over 4 KB. Keep the login and leave out the Supabase tokens
+        log.warning("Session cookie too large (%d bytes): Supabase tokens left out", len(token))
+        token = sign("session", {k: v for k, v in data.items() if k not in ("at", "rt", "ae")}, SESSION_AGE)
+    resp.set_cookie(SESSION_COOKIE, token, max_age=SESSION_AGE, httponly=True, samesite="lax", secure=_secure(request), path="/")
+    request.state.tl_session = data  # later calls in this request see the new values
     return resp
+
+
+def _start_session(resp, request, user, via, tokens=None):
+    data = {"id": user["id"], "name": user["name"], "email": user["email"], "avatar": user["avatar"], "via": via, **(tokens or {})}
+    return _set_session(resp, request, data)
+
+
+def update_session(resp, request, **changes):
+    """Change values in the login cookie of the current user, for example a new name."""
+    s = current_user(request)
+    if s: _set_session(resp, request, {**s, **changes})
+
+
+def end_session(resp, request):
+    resp.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax", secure=_secure(request))
+    request.state.tl_session = None
+
+
+def session_ended(request, msg="Your session has ended. Please log in again."):
+    """A 401 error that also removes the login cookie, so the browser goes back to the log in page."""
+    cookie = f"{SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=lax" + ("; Secure" if _secure(request) else "")
+    return HTTPException(401, msg, headers={"Set-Cookie": cookie})
+
+
+def sb_access(request, response):
+    """The Supabase access token of the logged in user, renewed shortly before it expires.
+    The renewed tokens are written to `response` as a new login cookie."""
+    s = current_user(request)
+    if not s: raise HTTPException(401, "Please log in first.")
+    if not SUPABASE: raise HTTPException(501, "Profiles and history need Supabase, which is not set up on this server.")
+    if not s.get("rt"): raise session_ended(request, "Please log in again to use your profile and history.")
+    if s.get("ae", 0) - 60 > time.time(): return s["at"]
+    status, d = _sb("/token", {"refresh_token": s["rt"]}, grant_type="refresh_token")
+    if status != 200 or not d.get("access_token"): raise session_ended(request)
+    _set_session(response, request, {**s, **_tokens(d)})
+    return d["access_token"]
 
 
 def current_user(request):
     """The logged in user as a dict, or None. Use it in any route that should know who is calling."""
+    if hasattr(request.state, "tl_session"): return request.state.tl_session
     return unsign(request.cookies.get(SESSION_COOKIE, ""), "session")
 
 
@@ -325,7 +374,7 @@ def _sb_signup(request, name, email, pw):
     code, msg = _sb_error(d)
     if status == 200 and d.get("access_token"):  # "Confirm email" is off in Supabase: logged in straight away
         user = _sb_user(d["user"])
-        return _start_session(JSONResponse({"user": _public(user)}, status_code=201), request, user, "email")
+        return _start_session(JSONResponse({"user": _public(user)}, status_code=201), request, user, "email", _tokens(d))
     if status == 200 and d.get("id"):
         if d.get("identities") == []:  # Supabase's answer when the email is already registered and confirmed
             raise HTTPException(409, "An account with this email already exists. Log in instead.")
@@ -344,7 +393,7 @@ def _sb_login(request, email, pw, keys):
     status, d = _sb("/token", {"email": email, "password": pw}, grant_type="password")
     if status == 200 and d.get("user"):
         user = _sb_user(d["user"])
-        return _start_session(JSONResponse({"user": _public(user)}), request, user, "email")
+        return _start_session(JSONResponse({"user": _public(user)}), request, user, "email", _tokens(d))
     code, msg = _sb_error(d)
     if code == "email_not_confirmed":
         raise HTTPException(403, "Please confirm your email first: open the link we sent you when you signed up.")
@@ -358,8 +407,12 @@ def _sb_login(request, email, pw, keys):
 
 @router.post("/api/auth/logout")
 def logout(request: Request):
+    s = current_user(request) or {}
+    if SUPABASE and s.get("at") and s.get("ae", 0) > time.time():
+        try: _sb("/logout", {}, token=s["at"], scope="local")  # the stored tokens stop working at Supabase too
+        except HTTPException: pass
     resp = JSONResponse({"ok": True})
-    resp.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax", secure=_secure(request))
+    end_session(resp, request)
     return resp
 
 
@@ -395,7 +448,10 @@ async def supabase_session(request: Request):
         raise HTTPException(401, "Your sign in could not be confirmed. Please try again.")
     user = _sb_user(u)
     via = "google" if (u.get("app_metadata") or {}).get("provider") == "google" else "email"
-    return _start_session(JSONResponse({"user": _public({**user, "via": via})}), request, user, via)
+    rt = str(d.get("refresh_token") or "")[:512] or None
+    exp = d.get("expires_at") if isinstance(d.get("expires_at"), int) else 0
+    tokens = {"at": token, "rt": rt, "ae": min(exp or 0, int(time.time()) + 3600) or int(time.time()) + 600} if rt else {}
+    return _start_session(JSONResponse({"user": _public({**user, "via": via})}), request, user, via, tokens)
 
 
 @router.get("/auth/callback", include_in_schema=False)

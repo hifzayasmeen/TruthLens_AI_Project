@@ -16,7 +16,6 @@
     var text = box.querySelector('[data-text]');
     var hash = new URLSearchParams(location.hash.slice(1));
     var next = safeNext(sessionStorage.getItem(NEXT_KEY));
-    var sb = null;
     sessionStorage.removeItem(NEXT_KEY);
 
     function fail(msg) {
@@ -32,8 +31,7 @@
     if (err) return fail(err.replace(/\+/g, ' ') + '. Please try again.');
     if (!code) return fail('The sign in link has no code. Please start again from the log in page.');
 
-    window.TruthLens.supabase().then(function (client) {
-      sb = client;
+    window.TruthLens.supabase().then(function (sb) {
       return sb.auth.exchangeCodeForSession(code);
     }).then(function (res) {
       if (res.error || !res.data || !res.data.session) {
@@ -42,16 +40,17 @@
       return fetch('/api/auth/supabase', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ access_token: res.data.session.access_token })
+        body: JSON.stringify({ access_token: res.data.session.access_token, refresh_token: res.data.session.refresh_token,
+          expires_at: res.data.session.expires_at })
       });
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (!r.ok) throw new Error(d.detail || 'The server could not log you in (status ' + r.status + ').');
       });
     }).then(function () {
-      // The site now has its own login cookie so the Supabase copy in this browser is not needed
-      return sb.auth.signOut({ scope: 'local' }).catch(function () {});
-    }).then(function () {
+      // The server keeps the session in its login cookie now. Remove the copy in this browser storage
+      // without signing out, because signing out would end the session the server just stored.
+      Object.keys(localStorage).forEach(function (k) { if (/^sb\b.*auth\b.*token/.test(k)) localStorage.removeItem(k); });
       location.replace(next);
     }).catch(function (e) {
       fail(e.message === 'Failed to fetch' ? 'Could not reach the server. Please check your connection and try again.' : e.message);

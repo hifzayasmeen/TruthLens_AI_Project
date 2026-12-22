@@ -16,7 +16,7 @@ The repository is ready for Vercel: `pyproject.toml` points Vercel to the app (`
 - PyTorch, Transformers and librosa are left out because they do not fit in a Vercel function (500 MB). The forensic checks run without them, and audio uses `backend/audio_lite.py`, a numpy version of the librosa functions that gives the same scores.
 - Vercel accepts request bodies up to 4.5 MB, so uploads are limited to 4 MB there (50 MB locally). Audio on Vercel can be WAV, FLAC, OGG or MP3.
 - Results are kept in memory, so on Vercel a result link can expire sooner. The PDF report is then built from the result already shown in the browser.
-- For accounts, set `SECRET_KEY`, `PUBLIC_URL` and the OAuth keys in the Vercel project's Environment Variables, and add `https://<your-domain>/auth/google/callback` and `/auth/github/callback` to the OAuth apps. Vercel only lets the app write to `/tmp`, which is wiped from time to time, so email accounts made there do not last: Google and GitHub logins keep working because the account is created again on the next sign in.
+- For accounts, set `SECRET_KEY`, `PUBLIC_URL` and the OAuth keys in the Vercel project's Environment Variables, and add `https://<your-domain>/auth/google/callback` and `/auth/github/callback` to the OAuth apps. Also add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` there so accounts are kept in Supabase: without them they go to SQLite in `/tmp`, which Vercel wipes from time to time.
 
 ## Pages
 | URL | Page |
@@ -102,14 +102,16 @@ Users can sign up with email and password, or sign in with Google or GitHub (OAu
 
 1. Copy `.env.example` to `.env` (it is read automatically and ignored by git).
 2. Set `SECRET_KEY` to a long random string: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
-3. Google: in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) create an *OAuth client ID* of type *Web application* with the redirect URI `http://127.0.0.1:8000/auth/google/callback`. Put the id and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
-4. GitHub: in [GitHub Developer settings](https://github.com/settings/developers) create an *OAuth App* with the callback URL `http://127.0.0.1:8000/auth/github/callback`. Put the id and secret in `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
-5. Restart the server. A provider without keys shows a faded button that explains it is not set up, and email sign up keeps working.
+3. Supabase (recommended): set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from *Project Settings -> API Keys*. In *Authentication -> URL Configuration* add `http://127.0.0.1:8000/**` and `https://<your-domain>/**` to *Redirect URLs*, so confirmation emails and Google / GitHub sign in come back to this site. To use Google or GitHub through Supabase, turn them on under *Authentication -> Sign In / Providers* (their callback URL is `https://<project>.supabase.co/auth/v1/callback`); then steps 4 and 5 are not needed.
+4. Google: in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) create an *OAuth client ID* of type *Web application* with the redirect URI `http://127.0.0.1:8000/auth/google/callback`. Put the id and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+5. GitHub: in [GitHub Developer settings](https://github.com/settings/developers) create an *OAuth App* with the callback URL `http://127.0.0.1:8000/auth/github/callback`. Put the id and secret in `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
+6. Restart the server. A provider without keys shows a faded button that explains it is not set up, and email sign up keeps working.
 
 Open the site at `http://127.0.0.1:8000` (not `localhost`) so the address matches the registered redirect URI.
 
 How it works:
-- Accounts are stored in SQLite (`data/truthlens.db`). Passwords are salted scrypt hashes.
+- With Supabase set up, accounts live in Supabase Auth. Supabase checks the password and, if *Confirm email* is on (the default), new users must open the link it emails before they can log in. Supabase's built in email service sends only a few emails an hour: for real use set up your own SMTP in *Authentication -> Emails*, or turn *Confirm email* off.
+- Without Supabase, and for Google / GitHub logins that use the direct keys, accounts are stored in SQLite (`data/truthlens.db`). Passwords are salted scrypt hashes.
 - The session is a signed, HttpOnly, SameSite=Lax cookie that lasts 30 days.
 - A Google or GitHub login with a verified email joins the existing account with that email. If that account was made with the sign up form, where the email is never confirmed, its password is removed. Otherwise someone who signed up with another person's email could keep a way into their account.
 - After 10 failed logins for one email or one IP address, logins are refused for 15 minutes.
@@ -117,7 +119,7 @@ How it works:
 
 ## Settings
 - `MAX_UPLOAD_MB` upload limit (default 50)
-- `SECRET_KEY`, `PUBLIC_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `DATABASE_PATH` accounts, see above and `.env.example`
+- `SECRET_KEY`, `PUBLIC_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `DATABASE_PATH` accounts, see above and `.env.example`
 - `DF_MODEL` / `TEXT_MODEL` Hugging Face model ids used when USE_HF=1
 
 For demos, upload short clip files; YouTube links can be blocked by YouTube.

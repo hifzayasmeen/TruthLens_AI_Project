@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile settings | TruthLens AI</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6dfe3">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css?v=8">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="TruthLens AI home"><span class="logo"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg></span><span>TruthLens <em>AI</em></span></a>
+    <nav class="nav" id="main-nav" aria-label="Main">
+      <a href="/"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#home"/></svg> Home</a>
+      <a href="/how-it-works"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#layers"/></svg> How it works</a>
+      <a href="/analyze"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg> Analyze</a>
+    </nav>
+    <div class="top-actions">
+      <div class="account" id="account" hidden></div>
+      <a class="btn small" href="/analyze">Analyze now <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></a>
+      <button class="menu-btn" id="menu-toggle" type="button" aria-label="Open menu" aria-controls="main-nav" aria-expanded="false"><svg class="i open" aria-hidden="true"><use href="/assets/icons.svg#menu"/></svg><svg class="i close" aria-hidden="true"><use href="/assets/icons.svg#close"/></svg></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="hero solo">
+    <div class="wrap">
+      <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#user"/></svg> Your account</p>
+      <h1>Profile settings</h1>
+      <p class="lede">Update your details and manage the checks saved to your account.</p>
+    </div>
+  </section>
+  <section class="block tool">
+    <div class="wrap profile" id="profile" hidden>
+      <div class="card pad-lg">
+        <div class="card-head"><h3><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#user"/></svg> Your details</h3><small id="p-via"></small></div>
+        <div class="profile-who"><span class="pic big" id="p-pic" aria-hidden="true"></span><div><b id="p-name"></b><span id="p-email"></span></div></div>
+        <form class="auth-form" id="name-form" novalidate>
+          <div class="error" role="alert" hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg><span></span></div>
+          <div class="row">
+            <label class="field" for="p-new-name">Display name</label>
+            <div class="input-wrap"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#user"/></svg><input id="p-new-name" type="text" autocomplete="name" required maxlength="80"></div>
+          </div>
+          <div class="row">
+            <label class="field" for="p-email-box">Email <small>cannot be changed here</small></label>
+            <div class="input-wrap"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#mail"/></svg><input id="p-email-box" type="email" readonly></div>
+          </div>
+          <button class="btn" type="submit"><span>Save changes</span></button>
+        </form>
+      </div>
+
+      <div class="card pad-lg" id="pw-card" hidden>
+        <div class="card-head"><h3><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#lock"/></svg> Password</h3></div>
+        <form class="auth-form" id="pw-form" novalidate>
+          <div class="error" role="alert" hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg><span></span></div>
+          <div class="row">
+            <label class="field" for="pw-current">Current password</label>
+            <div class="input-wrap"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#lock"/></svg><input id="pw-current" type="password" autocomplete="current-password" required maxlength="256"></div>
+          </div>
+          <div class="row">
+            <label class="field" for="pw-new">New password <small>at least 8 characters</small></label>
+            <div class="input-wrap"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#lock"/></svg><input id="pw-new" type="password" autocomplete="new-password" required minlength="8" maxlength="256"></div>
+          </div>
+          <div class="row">
+            <label class="field" for="pw-again">Repeat new password</label>
+            <div class="input-wrap"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#lock"/></svg><input id="pw-again" type="password" autocomplete="new-password" required minlength="8" maxlength="256"></div>
+          </div>
+          <button class="btn" type="submit"><span>Change password</span></button>
+          <p class="hint">Changing your password signs you out on your other devices.</p>
+        </form>
+      </div>
+
+      <div class="card pad-lg" id="history">
+        <div class="card-head"><h3><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#history"/></svg> Your history</h3><button class="btn ghost small" id="h-clear" type="button" hidden>Delete all</button></div>
+        <div class="error" id="h-msg" role="alert" hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg><span></span></div>
+        <div class="empty" id="h-empty"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#history"/></svg></div><b style="color: var(--ink)">Loading your history</b><span>One moment please.</span></div>
+        <div class="scroll-x" id="h-wrap" hidden><table class="plain history">
+          <thead><tr><th>Name</th><th>Score</th><th>Verdict</th><th>Date</th><th></th></tr></thead>
+          <tbody id="h-rows"></tbody>
+        </table></div>
+        <p class="hint"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#shield"/></svg> Only you can see these results. They are stored in your account and every request is checked against your login.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="brand" href="/"><span class="logo"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#search"/></svg></span><span>TruthLens <em>AI</em></span></a>
+      <p>Detects deepfakes and AI generated content in images, video, audio, writing and code, and explains every score in plain language.</p>
+    </div>
+    <div>
+      <h4>Pages</h4>
+      <ul><li><a href="/"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#home"/></svg> Home</a></li><li><a href="/how-it-works"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#layers"/></svg> How it works</a></li><li><a href="/analyze"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#target"/></svg> Analyze</a></li></ul>
+    </div>
+    <div>
+      <h4>Checks</h4>
+      <ul><li><a href="/how-it-works#images"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#image"/></svg> Images</a></li><li><a href="/how-it-works#video"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#video"/></svg> Video</a></li><li><a href="/how-it-works#audio"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#audio"/></svg> Audio</a></li><li><a href="/how-it-works#writing"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#text"/></svg> Writing</a></li><li><a href="/how-it-works#code"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#code"/></svg> Code</a></li></ul>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul><li><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#book"/></svg> Artificial Intelligence, BSCS</li><li><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#users"/></svg> Department of Computer Science</li><li><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#globe"/></svg> Lahore Garrison University, Lahore</li></ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <div class="wrap"><span>&copy; 2026 TruthLens AI. Semester project.</span><span>Results are automated estimates and not legal proof.</span></div>
+  </div>
+</footer>
+<script src="/assets/site.js?v=7"></script>
+<script src="/assets/profile.js?v=1"></script>
+</body>
+</html>

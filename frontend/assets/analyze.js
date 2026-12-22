@@ -18,6 +18,8 @@
   const I = (name, cls) => html`<svg className=${'i' + (cls ? ' ' + cls : '')} aria-hidden="true"><use href=${'/assets/icons.svg#' + name} /></svg>`;
   const loadHistory = () => { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch (e) { return []; } };
   const saveHistory = h => { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch (e) {} };
+  // A row of the account history from /api/history, in the shape the history table uses
+  const fromServer = h => ({ id: h.result_id, name: h.name, kind: h.kind, fake: h.fake, verdict: h.verdict, level: h.level, at: Date.parse(h.created_at) });
   const mb = n => (n / 1048576).toFixed(1) + ' MB';
   const words = t => (t.match(/\S+/g) || []).length;
   const when = ms => new Date(ms).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -266,13 +268,16 @@
       </section>`;
   }
 
-  function History({ items, onOpen, onClear, busy }) {
+  function History({ items, onOpen, onClear, busy, account }) {
     return html`
       <section className="block">
         <div className="wrap">
         <div className="section-title">
           <p className="eyebrow">${I('history', 'sm')} Your activity</p>
-          <h2>Recent checks</h2><p>Saved in this browser only. Results can be reopened for 1 hour while the server is running.</p>
+          <h2>Recent checks</h2>
+          ${account
+            ? html`<p>Saved to your account. Only you can see these results. Manage them in <a href="/profile#history">Profile settings</a>.</p>`
+            : html`<p>Saved in this browser only. Results can be reopened for 1 hour while the server is running. <a href="/login?next=/analyze">Log in</a> to keep your history safe in your account.</p>`}
         </div>
         <div className="card">
           ${items.length > 0 && html`<div className="card-head"><h3>${I('history')} Last ${items.length} results</h3><button className="btn ghost small" onClick=${onClear}>Clear history</button></div>`}
@@ -304,12 +309,22 @@
     const [err, setErr] = useState('');
     const [res, setRes] = useState(null);
     const [hist, setHist] = useState(loadHistory);
+    const [account, setAccount] = useState(null);  // the logged in user, whose history is kept on the server
     const ctl = useRef(null);
     const resRef = useRef(null);
     const checkRef = useRef(null);
     const busyRef = useRef(false);
 
     useEffect(() => { fetch('/api/status').then(r => r.json()).then(setInfo).catch(() => {}); }, []);
+    useEffect(() => {
+      window.TruthLens.auth.then(me => {
+        if (!me.user) return;
+        setAccount(me.user);
+        setHist([]);
+        fetch('/api/history', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : { items: [] })
+          .then(d => setHist((d.items || []).slice(0, 15).map(fromServer))).catch(() => {});
+      });
+    }, []);
     useEffect(() => { const id = new URLSearchParams(location.search).get('r'); if (id) openResult(id); }, []);
     useEffect(() => {
       if (!busy) return;
@@ -333,6 +348,11 @@
     }
 
     function remember(d) {
+      if (account) {  // the server already saved it to the account
+        setHist(prev => [{ id: d.id, name: d.filename, kind: d.kind, fake: d.fake, verdict: d.verdict, level: d.level, at: Date.now() },
+          ...prev.filter(h => h.id !== d.id)].slice(0, 15));
+        return;
+      }
       setHist(prev => {
         const next = [{ id: d.id, name: d.filename, kind: d.kind, fake: d.fake, verdict: d.verdict, level: d.level, at: Date.now() },
           ...prev.filter(h => h.id !== d.id)].slice(0, 15);
@@ -373,11 +393,25 @@
     async function openResult(id) {
       setErr('');
       try {
-        const r = await fetch('/api/result/' + encodeURIComponent(id));
+        let r = await fetch('/api/result/' + encodeURIComponent(id));
+        // Results stay on the server for 1 hour. Saved ones can always be opened from the account history
+        if (r.status === 404) {
+          const saved = await fetch('/api/history/' + encodeURIComponent(id), { credentials: 'same-origin' });
+          if (saved.ok) r = saved;
+        }
         const d = await r.json();
         if (!r.ok) throw new Error(d.detail || 'Result not found.');
+        d.id = d.id || id;
         show(d);
       } catch (e) { setErr(e.message); history.replaceState(null, '', location.pathname); }
+    }
+
+    async function clearHistory() {
+      if (!account) { setHist([]); saveHistory([]); return; }
+      if (!confirm('Delete your whole history from your account? This cannot be undone.')) return;
+      const r = await fetch('/api/history', { method: 'DELETE', credentials: 'same-origin' });
+      if (r.ok) setHist([]);
+      else setErr((await r.json().catch(() => ({}))).detail || 'Could not delete your history.');
     }
 
     function reset() {
@@ -452,8 +486,8 @@
         </div>
       </section>
 
-      <${History} items=${hist} onOpen=${openResult} busy=${!!busy}
-        onClear=${() => { setHist([]); saveHistory([]); }} />`;
+      <${History} items=${hist} onOpen=${openResult} busy=${!!busy} account=${account}
+        onClear=${clearHistory} />`;
   }
 
   ReactDOM.createRoot(document.getElementById('app')).render(html`<${App} />`);
