@@ -16,7 +16,9 @@ The repository is ready for Vercel: `pyproject.toml` points Vercel to the app (`
 - PyTorch, Transformers and librosa are left out because they do not fit in a Vercel function (500 MB). The forensic checks run without them, and audio uses `backend/audio_lite.py`, a numpy version of the librosa functions that gives the same scores.
 - Vercel accepts request bodies up to 4.5 MB, so uploads are limited to 4 MB there (50 MB locally). Audio on Vercel can be WAV, FLAC, OGG or MP3.
 - Results are kept in memory, so on Vercel a result link can expire sooner. The PDF report is then built from the result already shown in the browser.
-- For accounts, set `SECRET_KEY`, `PUBLIC_URL` and the OAuth keys in the Vercel project's Environment Variables, and add `https://<your-domain>/auth/google/callback` and `/auth/github/callback` to the OAuth apps. Also add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` there so accounts are kept in Supabase: without them they go to SQLite in `/tmp`, which Vercel wipes from time to time.
+- Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SECRET_KEY` in the Vercel project's Environment Variables (Production and Preview), then redeploy. Without Supabase, accounts fall back to SQLite in `/tmp`, which Vercel wipes from time to time, and profiles and history are not available.
+- Deploy with `vercel --prod` from the repository root. The Vercel project is not connected to GitHub, so a push alone does not deploy.
+- Uploads above 40 megapixels are refused before decoding, and the error level analysis works in compact number types, so a 24 megapixel photo needs about 260 MB of memory.
 
 ## Pages
 | URL | Page |
@@ -24,8 +26,11 @@ The repository is ready for Vercel: `pyproject.toml` points Vercel to the app (`
 | `/` | Home: what TruthLens is, supported content, the problem, how to use it, features, tech stack, target users, future scope, team |
 | `/how-it-works` | Pipeline, checks per media type, score scale, live model status, supported formats, limits |
 | `/analyze` | Analyze: upload a file, paste a link, or paste text / code. Results, heatmap, PDF report, recent checks |
-| `/login` | Log in with Google, GitHub, or email and password |
-| `/signup` | Create an account with Google, GitHub, or name, email and password |
+| `/login` | Log in with Google, or email and password. Has a *Forgot password?* link |
+| `/signup` | Create an account with Google, or name, email and password |
+| `/reset-password` | Ask for a password reset email, then choose a new password from the link |
+| `/profile` | Profile settings: name, photo, password, saved history and account options (logged in users) |
+| `/auth/callback` | Where Supabase sends the browser back after Google sign in and after email links |
 
 The old `/about` address redirects to the Home page.
 
@@ -46,18 +51,28 @@ The old `/about` address redirects to the Home page.
   - file details card with metadata and SHA-256 hash
   - Download PDF report, Copy result link (`/analyze?r=<id>`) and New check buttons
 - **Content type cards**: Images, Video, Audio, Writing and Code cards that jump to the right input tab.
-- **Recent checks**: the last 15 results are kept in the browser (localStorage) and can be reopened for 1 hour while the server runs.
+- **Recent checks**: for logged in users this is their saved account history, which only they can see. Visitors get the last 15 results in the browser (localStorage), which can be reopened for 1 hour while the server runs.
+- **Errors**: a damaged, empty, silent, password protected or unsupported file gets a clear message (HTTP 400) instead of a server error.
 - **Assets**: icons (`frontend/assets/icons.svg`) and illustrations (`frontend/assets/img/`) are local SVG files, so the site works offline.
 
-- **Account**: the header shows *Log in* to visitors. Once logged in it shows the user's picture (or initials) and first name, with a menu that lists the email, how they signed in and a *Log out* button. The login and sign up pages have Google and GitHub buttons, a show password toggle, a password strength meter on sign up, and return the user to the page they came from (`?next=`).
+- **Account**: the header shows *Log in* to visitors. Once logged in it shows the user's picture (or initials) and first name, with a menu that lists the email and how they signed in, links to *Profile settings*, *My history* and *Analyze a file*, and a *Log out* button. The login and sign up pages have a Google button, a show password toggle, a password strength meter on sign up, and return the user to the page they came from (`?next=`).
+- **Profile settings** (`/profile`):
+  - *Your details*: change the display name, upload a profile photo (cropped to a square) or remove it, and see the member since date.
+  - *Password*: change it with the current password, which signs out other devices, or get a reset link by email. Google users can use the link to add a password.
+  - *Your history*: totals for likely real, unclear and likely fake, and every saved check with Open and Delete, plus Delete all.
+  - *Privacy and account*: download my data (JSON), sign out of all devices, and delete the account after typing DELETE.
 
 After pulling UI changes, press Ctrl+F5 once so the browser loads the new styles.
 
 ## Project structure
-    backend/     FastAPI app (main.py), accounts and OAuth (auth.py), analyzers, models, PDF report, training script
-    frontend/    index.html (Home), how-it-works.html, analyze.html, login.html, signup.html
-      assets/    site.css, site.js, analyze.js (React + htm), auth.js, icons.svg, img/, vendor/ (React)
-    data/        SQLite user database (created on first use, not committed)
+    backend/     FastAPI app (main.py), accounts and sign in (auth.py), profile and history (profile.py),
+                 analyzers, models, PDF report, training script
+    frontend/    index.html (Home), how-it-works.html, analyze.html, login.html, signup.html,
+                 reset-password.html, profile.html, auth-callback.html
+      assets/    site.css, site.js, analyze.js (React + htm), auth.js, profile.js, supabase.js, icons.svg, img/,
+                 vendor/ (React, supabase-js)
+    supabase/    schema.sql: history table, photo bucket, account deletion and their security rules
+    data/        SQLite user database when Supabase is not set up (created on first use, not committed)
     weights/     trained model weights (created by train.py, not committed)
     run.bat      one click start on Windows
 
@@ -81,12 +96,27 @@ Files with an unknown extension are identified from their content.
 | GET | `/api/result/{id}` | reopen a result (kept 1 hour) |
 | GET | `/api/report/{id}` | PDF report |
 | GET | `/api/status` | formats, upload limit, which models are loaded |
-| GET | `/api/auth/me` | the logged in user (or `null`) and which OAuth providers are set up |
+| POST | `/api/report` | JSON result, returns its PDF (used when the server no longer holds the result) |
+| GET | `/api/auth/me` | the logged in user (or `null`) and whether Google sign in is available |
+| GET | `/api/auth/config` | public Supabase URL and publishable key for the browser |
 | POST | `/api/auth/signup` | JSON `name`, `email`, `password` (8+ characters) |
 | POST | `/api/auth/login` | JSON `email`, `password` |
-| POST | `/api/auth/logout` | ends the session |
-| GET | `/auth/google`, `/auth/github` | start OAuth sign in (`?next=/page` to return there) |
-| GET | `/auth/{provider}/callback` | OAuth redirect URI to register with Google / GitHub |
+| POST | `/api/auth/supabase` | JSON session from `/auth/callback` after Google sign in |
+| POST | `/api/auth/forgot` | JSON `email`, sends a password reset link |
+| POST | `/api/auth/reset` | JSON session from the reset link and the new `password` |
+| POST | `/api/auth/logout` | ends the session here and at Supabase |
+| GET | `/api/profile` | account details (member since, sign in method) and history totals |
+| PATCH | `/api/profile` | JSON `name` |
+| POST, DELETE | `/api/profile/avatar` | upload (multipart `file`) or remove the profile photo |
+| POST | `/api/profile/password` | JSON `current_password`, `new_password` |
+| GET | `/api/profile/export` | all account data and history as a JSON download |
+| POST | `/api/profile/signout-all` | ends every session of the account |
+| POST | `/api/profile/delete` | JSON `confirm` = `DELETE`, removes the account, photo and history |
+| GET | `/api/history` | the user's saved checks, newest first |
+| GET, DELETE | `/api/history/{id}` | open or delete one saved check |
+| DELETE | `/api/history` | delete the whole history |
+
+Errors always come back as JSON `{"detail": "..."}`: 400 for a problem with the input, 401 when a login is needed, 413 for files that are too large, 422 for a missing form field, 502 or 504 when a link cannot be downloaded, and 500 for a server fault (logged with its traceback).
 
 ## Turn on the AI models
 - Vision Transformer (images) and RoBERTa (text), pretrained:  set USE_HF=1
@@ -97,29 +127,35 @@ Files with an unknown extension are identified from their content.
 
 Weights are saved in weights/ and loaded automatically on the next server start. The How it works page shows which models are active.
 
-## Accounts and OAuth
-Users can sign up with email and password, or sign in with Google or GitHub (OAuth 2.0 authorization code flow with `state` and PKCE). Checking files does not need an account.
+## Accounts, Supabase and profiles
+Checking files does not need an account. Logged in users also get profile settings and a saved history.
 
+### Setup
 1. Copy `.env.example` to `.env` (it is read automatically and ignored by git).
 2. Set `SECRET_KEY` to a long random string: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
-3. Supabase (recommended): set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from *Project Settings -> API Keys*. In *Authentication -> URL Configuration* add `http://127.0.0.1:8000/**` and `https://<your-domain>/**` to *Redirect URLs*, so confirmation emails and Google / GitHub sign in come back to this site. To use Google or GitHub through Supabase, turn them on under *Authentication -> Sign In / Providers* (their callback URL is `https://<project>.supabase.co/auth/v1/callback`); then steps 4 and 5 are not needed.
-4. Google: in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) create an *OAuth client ID* of type *Web application* with the redirect URI `http://127.0.0.1:8000/auth/google/callback`. Put the id and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
-5. GitHub: in [GitHub Developer settings](https://github.com/settings/developers) create an *OAuth App* with the callback URL `http://127.0.0.1:8000/auth/github/callback`. Put the id and secret in `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
-6. Restart the server. A provider without keys shows a faded button that explains it is not set up, and email sign up keeps working.
+3. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from *Project Settings > API Keys* in Supabase. The publishable key is meant to be public. Never put the secret key (`sb_secret_...`) in this project.
+4. In the Supabase *SQL Editor*, paste and run [`supabase/schema.sql`](supabase/schema.sql). It creates the history table, the profile photo bucket and the account deletion function with their security rules. Running it again is safe, so run it again after updating TruthLens.
+5. In *Authentication > URL Configuration*, set the *Site URL* to your site and add `http://127.0.0.1:8000/auth/callback` and `https://<your-domain>/auth/callback` to *Redirect URLs*. Google sign in, email confirmation and password reset links all come back through this address.
+6. Google sign in: turn on Google under *Authentication > Sign In / Providers* and paste the client ID and secret from [Google Cloud Console](https://console.cloud.google.com/apis/credentials) there, not in `.env`. In Google Cloud, add `https://<project>.supabase.co/auth/v1/callback` as an authorized redirect URI.
+7. Restart the server and open `http://127.0.0.1:8000`.
 
-Open the site at `http://127.0.0.1:8000` (not `localhost`) so the address matches the registered redirect URI.
-
-How it works:
-- With Supabase set up, accounts live in Supabase Auth. Supabase checks the password and, if *Confirm email* is on (the default), new users must open the link it emails before they can log in. Supabase's built in email service sends only a few emails an hour: for real use set up your own SMTP in *Authentication -> Emails*, or turn *Confirm email* off.
-- Without Supabase, and for Google / GitHub logins that use the direct keys, accounts are stored in SQLite (`data/truthlens.db`). Passwords are salted scrypt hashes.
-- The session is a signed, HttpOnly, SameSite=Lax cookie that lasts 30 days.
-- A Google or GitHub login with a verified email joins the existing account with that email. If that account was made with the sign up form, where the email is never confirmed, its password is removed. Otherwise someone who signed up with another person's email could keep a way into their account.
-- After 10 failed logins for one email or one IP address, logins are refused for 15 minutes.
+### How it works
+- **Sign in**: email and password go through Supabase Auth. Google sign in runs in the browser with supabase-js (`signInWithOAuth`, PKCE flow), and `/auth/callback` hands the session to the server.
+- **Session**: a signed, HttpOnly, SameSite=Lax cookie that lasts 30 days. It holds the user's Supabase tokens, which the server renews before they expire. Logout ends the session at Supabase too.
+- **Private history**: every check a logged in user runs is saved to the `analyses` table. The server reads and writes it with the user's own token, and row level security only lets each user reach their own rows. The heatmap image is not stored, so a reopened result shows everything except the heatmap.
+- **Profile photos**: resized to a 256 px JPEG and stored in the public `avatars` bucket, in a folder that only its owner can write to.
+- **Passwords**: changing the password needs the current one and signs out other devices. A reset link works the same way and logs the user in afterwards. The reset request gives the same answer whether or not an email has an account.
+- **Delete account**: removes the photo, then calls `delete_my_account()`, which deletes only the caller. Their history goes with it.
+- **Email**: with *Confirm email* on (the default), new users must open the link Supabase emails before they can log in. Supabase's built in email service sends only a few emails an hour, so for real use set up your own SMTP in *Authentication > Emails*, or turn *Confirm email* off.
+- **Limits**: after 10 failed logins or reset requests for one email or one IP address in 15 minutes, further attempts are refused.
+- **Without Supabase**: accounts are stored in SQLite (`data/truthlens.db`) with salted scrypt password hashes, and Google sign in uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` directly (redirect URI `http://127.0.0.1:8000/auth/google/callback`). Profiles and history need Supabase.
 - To make a route members only, add `user: dict = Depends(auth.require_user)` to it in `backend/main.py`.
 
 ## Settings
-- `MAX_UPLOAD_MB` upload limit (default 50)
-- `SECRET_KEY`, `PUBLIC_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `DATABASE_PATH` accounts, see above and `.env.example`
+- `MAX_UPLOAD_MB` upload limit (default 50, 4 on Vercel)
+- `MAX_IMAGE_PIXELS` largest image accepted (default 40000000, that is 40 megapixels)
+- `SECRET_KEY`, `PUBLIC_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` accounts, see above and `.env.example`
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DATABASE_PATH` only used without Supabase
 - `DF_MODEL` / `TEXT_MODEL` Hugging Face model ids used when USE_HF=1
 
 For demos, upload short clip files; YouTube links can be blocked by YouTube.

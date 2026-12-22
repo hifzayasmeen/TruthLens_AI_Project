@@ -174,17 +174,81 @@ def check_host(url):
     return u
 
 
-def fetch(url):
-    """GET a URL; every redirect hop is re-checked so it cannot reach internal hosts."""
+# ---------- links: sharing pages, readable errors ----------
+GOOGLE_FILE = re.compile(r"^/(document|presentation|spreadsheets)/d/([\w-]{10,})")
+DRIVE_FILE = re.compile(r"^/file/d/([\w-]{10,})")
+LOGIN_HOSTS = ("accounts.google.com", "login.microsoftonline.com", "login.live.com")
+LOGIN_PATH = re.compile(r"(?i)/(login|signin|sign_in|sign-in|accounts/login|auth/login)\b")
+DOWNLOAD_TYPES = {"application/pdf", "text/plain", "text/markdown", "application/octet-stream", "binary/octet-stream",
+                  "application/binary", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
+SAVE_TIP = "Download the file and upload it here instead."
+
+
+class Link:
+    """A link to check. Sharing pages of Google Docs, Slides, Drive and Dropbox are apps, not files, so their
+    address is swapped for the matching download address. `service` names the site in error messages."""
+    def __init__(self, url):
+        self.url, self.service, self.name = url, None, None
+        u = urllib.parse.urlparse(url)
+        host, q = (u.hostname or "").lower(), urllib.parse.parse_qs(u.query)
+        m = GOOGLE_FILE.match(u.path) if host == "docs.google.com" else None
+        if m:
+            kind, fid = m.groups()
+            if kind == "spreadsheets":
+                raise HTTPException(400, "Google Sheets cannot be checked. Copy the text you want to check into the Text or code tab.")
+            self.service = "Google Doc" if kind == "document" else "Google Slides file"
+            self.url = (f"https://docs.google.com/document/d/{fid}/export?format=txt" if kind == "document"
+                        else f"https://docs.google.com/presentation/d/{fid}/export/txt")
+            self.name = "Google Doc.txt" if kind == "document" else "Google Slides.txt"
+        elif host == "drive.google.com":
+            m = DRIVE_FILE.match(u.path)
+            fid = m.group(1) if m else (q.get("id") or [None])[0]
+            if fid: self.url, self.service = f"https://drive.google.com/uc?export=download&id={fid}", "Google Drive file"
+        elif host in ("dropbox.com", "www.dropbox.com") and u.path.startswith(("/s/", "/scl/")):
+            q["dl"] = ["1"]  # dl=1 gives the file itself instead of the preview page
+            self.url, self.service = urllib.parse.urlunparse(u._replace(query=urllib.parse.urlencode(q, doseq=True))), "Dropbox file"
+
+    def error(self, status):
+        """A readable reason for an HTTP error from the linked site."""
+        if self.service and self.service.startswith("Google") and status in (401, 403):
+            return HTTPException(400, f"This {self.service} is private (HTTP {status}), so TruthLens cannot open it. In Google, choose "
+                                      "Share and set General access to Anyone with the link, then check it again. Or download it as PDF or "
+                                      "Word and upload that file here.")
+        what = f"This {self.service}" if self.service else "This page"
+        if status == 401: return HTTPException(400, f"{what} needs a login (HTTP 401), so TruthLens cannot open it. {SAVE_TIP}")
+        if status == 403: return HTTPException(400, f"The site refused access (HTTP 403). It may need a login or block automatic downloads. {SAVE_TIP}")
+        if status in (404, 410): return HTTPException(400, f"Nothing was found at this link (HTTP {status}). Check that the link is complete and still online.")
+        if status == 429: return HTTPException(502, "The site is limiting requests right now (HTTP 429). Wait a minute and try again.")
+        if status >= 500: return HTTPException(502, f"The linked site had a problem answering (HTTP {status}). Try again later.")
+        return HTTPException(400, f"The site refused the request (HTTP {status}). {SAVE_TIP}")
+
+
+def fetch(link):
+    """GET a link. Every redirect hop is checked again so it cannot reach internal hosts, and a redirect to a
+    login page is reported as a private link."""
+    url = link.url
     for _ in range(5):
         check_host(url)
         r = requests.get(url, stream=True, timeout=15, allow_redirects=False, headers=UA)
         if not r.is_redirect: break
-        url = urllib.parse.urljoin(url, r.headers["location"]); r.close()
-    else: raise HTTPException(400, "Too many redirects")
+        loc = r.headers.get("location")
+        r.close()
+        if not loc: raise link.error(r.status_code)
+        url = urllib.parse.urljoin(url, loc)
+        nxt = urllib.parse.urlparse(url)
+        if (nxt.hostname or "").lower() in LOGIN_HOSTS or LOGIN_PATH.search(nxt.path): raise link.error(401)
+    else: raise HTTPException(400, "The link redirects too many times. Open it in your browser and paste the final address.")
     if r.status_code >= 400:
-        r.close(); raise HTTPException(400, f"The link returned an error (HTTP {r.status_code}).")
+        r.close(); raise link.error(r.status_code)
     return r
+
+
+def download_name(r, fallback):
+    """File name from the Content-Disposition header, which Google and Dropbox send, or the fallback."""
+    cd = r.headers.get("content-disposition", "")
+    m = re.search(r"filename\*=UTF-8''([^;]+)", cd, re.I) or re.search(r'filename="?([^";]+)"?', cd, re.I)
+    name = os.path.basename(urllib.parse.unquote(m.group(1)).strip()) if m else ""
+    return name[:120] or fallback
 
 
 def save_stream(r, ext):
@@ -207,6 +271,21 @@ def page_text(r):
     return A.html_to_text(raw.decode(r.encoding or "utf-8", errors="replace"))
 
 
+YTDLP_REASONS = (  # error text from the video downloader and the reason shown to the user
+    ("private video", "This video is private, so it cannot be downloaded."),
+    ("sign in to confirm", "The site asked for a login to prove this is not a bot, which happens on servers. Download the video and upload it here instead."),
+    ("login required", "This video needs a login, so it cannot be downloaded. Download it and upload it here instead."),
+    ("log in", "This video needs a login, so it cannot be downloaded. Download it and upload it here instead."),
+    ("confirm your age", "This video is age restricted and needs a login. Download it and upload it here instead."),
+    ("age-restricted", "This video is age restricted and needs a login. Download it and upload it here instead."),
+    ("unavailable", "This video is unavailable. It may have been removed or blocked in this region."),
+    ("removed", "This video was removed from the site."),
+    ("unsupported url", "This link is not a video page that TruthLens can download. Paste the link of the video itself."),
+    ("http error 404", "Nothing was found at this link (HTTP 404). Check that the link is complete."),
+    ("http error 429", "The site is limiting downloads right now. Wait a few minutes and try again."),
+)
+
+
 def social(url):
     import yt_dlp
     d = tempfile.mkdtemp()
@@ -217,7 +296,9 @@ def social(url):
         with yt_dlp.YoutubeDL(o) as y: y.download([url])
     except BaseException as e:
         shutil.rmtree(d, ignore_errors=True); log.warning("yt-dlp failed for %s: %s", url, e)
-        raise HTTPException(400, "Could not download this link (unsupported site, or the site is blocking downloads). Download the video and upload the file instead.")
+        text = str(e).lower()
+        reason = next((msg for key, msg in YTDLP_REASONS if key in text), None)
+        raise HTTPException(400, reason or "The site did not allow the video to be downloaded. Download the video and upload the file instead.")
     fs = os.listdir(d)
     if not fs:
         shutil.rmtree(d, ignore_errors=True)
@@ -242,27 +323,41 @@ def check_url(url):
         raise HTTPException(400, "Only http and https links can be checked.")
     if not re.match(r"(?i)^https?://", url): url = "https://" + url
     u = check_host(url)
+    link = Link(url)
     ext = os.path.splitext(u.path)[1].lower()
-    name = urllib.parse.unquote(os.path.basename(u.path)) or u.hostname
+    name = link.name or urllib.parse.unquote(os.path.basename(u.path)) or u.hostname
     path = tmpdir = None
     try:
         if is_social(u.hostname) and ext not in KNOWN_EXT:
             path, name, tmpdir = social(url)  # YouTube / Instagram / X / TikTok ... via yt-dlp
         else:
-            r = fetch(url)
+            r = fetch(link)
             ctype = r.headers.get("content-type", "").split(";")[0].strip().lower()
+            name = download_name(r, name)
+            ext = os.path.splitext(name)[1].lower() if os.path.splitext(name)[1].lower() in KNOWN_EXT else ext
             if ext in KNOWN_EXT:
                 path = save_stream(r, ext)
-            elif ctype.startswith(("image/", "video/", "audio/")) or ctype in ("application/pdf", "text/plain"):
-                e = {"image/jpeg": ".jpg", "audio/mpeg": ".mp3", "video/quicktime": ".mov"}.get(ctype) or mimetypes.guess_extension(ctype) or ""
+            elif ctype.startswith(("image/", "video/", "audio/")) or ctype in DOWNLOAD_TYPES:
+                # the file kind is worked out from its content when the name has no known extension
+                e = {"image/jpeg": ".jpg", "audio/mpeg": ".mp3", "video/quicktime": ".mov", "text/plain": ".txt"}.get(ctype) \
+                    or (mimetypes.guess_extension(ctype) if "octet" not in ctype and "binary" not in ctype else "") or ""
                 path = save_stream(r, e); name = name if os.path.splitext(name)[1] else name + e
             elif ctype in ("text/html", "application/xhtml+xml"):
+                if link.service:  # a sharing link answered with a web page instead of the file
+                    r.close()
+                    raise HTTPException(400, f"The {link.service} did not hand over its content. It may be private or too large for a "
+                                             f"direct download. {SAVE_TIP}")
                 text = page_text(r)
+                if len(text.split()) < 40:
+                    raise HTTPException(400, f"This page has too little readable text to check ({len(text.split())} words). It may load its "
+                                             "content with JavaScript or need a login. Copy the text into the Text or code tab instead.")
                 res = run_text(text, "text", (u.hostname + u.path)[:90])
                 res["findings"].insert(0, "Analysed the written text of the web page. To check a photo or video on the page, open it and paste its own link")
                 return res
             else:
-                r.close(); path, name, tmpdir = social(url)
+                r.close()
+                raise HTTPException(400, f"This link points to a file of type {ctype or 'unknown'}, which TruthLens cannot check. It can "
+                                         "check web pages and images, video, audio, PDF, Word or text files.")
     except HTTPException: raise
     except requests.Timeout:
         raise HTTPException(504, "The link took too long to respond. Try again later or upload the file instead.")
@@ -272,7 +367,10 @@ def check_url(url):
     except Exception:
         log.exception("Download failed for %s", url)
         raise HTTPException(500, "Download failed on the server. Download the file and upload it instead.")
-    try: return run(path, name)
+    try:
+        res = run(path, name)
+        if link.service: res["findings"].insert(0, f"Opened the shared {link.service} through its download address")
+        return res
     finally:
         rm(path)
         if tmpdir: shutil.rmtree(tmpdir, ignore_errors=True)

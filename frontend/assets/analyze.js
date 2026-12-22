@@ -78,9 +78,10 @@
         </div>
         <div className="sources">
           <span>Works with</span>
-          ${['YouTube', 'Instagram', 'TikTok', 'X', 'Facebook', 'Vimeo', 'Direct file links', 'News articles'].map(s => html`<span key=${s} className="chip">${s}</span>`)}
+          ${['YouTube', 'Instagram', 'TikTok', 'X', 'Facebook', 'Vimeo', 'Google Docs', 'Google Drive', 'Dropbox', 'Direct file links', 'News articles'].map(s => html`<span key=${s} className="chip">${s}</span>`)}
         </div>
-        <p className="hint">Video links are limited to clips of 5 minutes. An article link checks the written text of the page.</p>
+        <p className="hint">Video links are limited to clips of 5 minutes. An article link checks the written text of the page.
+          Google Docs, Slides and Drive files must be shared with Anyone with the link. Private files and pages that need a login cannot be opened.</p>
       </form>`;
   }
 
