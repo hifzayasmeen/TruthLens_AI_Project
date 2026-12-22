@@ -402,6 +402,34 @@ dl.meta dd { word-break: break-all; }
 .hint { display: flex; gap: 8px; align-items: flex-start; margin: 16px 0 0; font-size: 13px; color: var(--muted); }
 .hint .i { width: 16px; height: 16px; color: var(--primary); flex: none; margin-top: 1px; }
 #history .error { margin: 0 0 16px; }
+.profile-who .since { font-size: 12.5px; margin-top: 2px; }
+.photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -8px 0 22px; }
+.photo-actions label.btn { cursor: pointer; }
+.photo-actions .i { width: 15px; height: 15px; }
+.small-note { font-size: 12.5px; }
+#photo-msg, #pw-link-msg, #a-msg { margin: 0 0 18px; }
+#pw-link-msg, #a-msg { margin: 16px 0 0; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stats div { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.stats b { display: block; font-size: 24px; line-height: 1.1; color: var(--ink); }
+.stats span { font-size: 12.5px; color: var(--muted); }
+.stats .real b { color: var(--real); } .stats .mixed b { color: var(--mixed); } .stats .fake b { color: var(--fake); }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.opt:first-of-type { border-top: 0; padding-top: 0; }
+#pw-form:not([hidden]) + .opt { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 18px; }
+.opt b { display: block; font-size: 14.5px; }
+.opt span { display: block; font-size: 13px; color: var(--muted); }
+.opt .btn { flex: none; }
+.opt .btn .i { width: 15px; height: 15px; }
+.opt.danger b { color: var(--fake); }
+.opt.danger .btn { color: var(--fake); border-color: var(--fake-soft); }
+.opt.danger .btn:hover { background: var(--fake-soft); border-color: var(--fake); }
+a.forgot { color: var(--btn); font-weight: 700; text-decoration: none; }
+a.forgot:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opt { flex-direction: column; align-items: flex-start; }
+}
 .h-actions { text-align: right; white-space: nowrap; }
 .h-actions .btn + .btn { margin-left: 6px; }
 .callback { text-align: center; display: grid; gap: 14px; justify-items: center; }

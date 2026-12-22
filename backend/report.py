@@ -46,11 +46,11 @@ def build(r):
     b = io.BytesIO(); W = A4[0] - 40 * mm
     doc = SimpleDocTemplate(b, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm, bottomMargin=20 * mm,
                             title="TruthLens AI analysis report", author="TruthLens AI")
-    created = r.get("created", "")
+    created = str(r.get("created") or "")
     try: created = datetime.fromisoformat(created).astimezone().strftime("%d %b %Y, %H:%M")
-    except ValueError: pass
+    except ValueError: pass  # not a date: print it as it came
     story = [P("TruthLens AI analysis report", "title"), Spacer(1, 3),
-             P("\u00a0\u00a0\u00a0\u00a0".join([f"Report {r['id'][:12]}", f"Generated {created}", f"Processing time {r.get('elapsed', 0)} s"]), "sub"), Spacer(1, 12)]
+             P("\u00a0\u00a0\u00a0\u00a0".join([f"Report {str(r.get('id') or 'unsaved')[:12]}", f"Generated {created}", f"Processing time {r.get('elapsed', 0)} s"]), "sub"), Spacer(1, 12)]
 
     col = LEVEL.get(r.get("level"), INK)
     score = Table([[Paragraph(f"<font color='{col.hexval().replace('0x', '#')}'>{r['fake']:.0f}%</font>",

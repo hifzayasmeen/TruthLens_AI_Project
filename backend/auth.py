@@ -115,7 +115,9 @@ def _sb_user(u):
     email = (u.get("email") or meta.get("email") or "").strip().lower() or None
     # display_name is set in Profile settings. Google rewrites name and full_name at every sign in.
     name = " ".join(str(meta.get("display_name") or meta.get("name") or meta.get("full_name") or "").split())[:80]
-    avatar = meta.get("avatar_url") or meta.get("picture")
+    # avatar_custom is a photo uploaded in Profile settings ("none" after the user removed it)
+    custom = meta.get("avatar_custom")
+    avatar = None if custom == "none" else custom or meta.get("avatar_url") or meta.get("picture")
     return {"id": u["id"], "name": name or (email.split("@")[0] if email else "User"), "email": email,
             "avatar": avatar if str(avatar or "").startswith("https://") else None}
 
@@ -368,9 +370,9 @@ async def login(request: Request):
 
 
 def _sb_signup(request, name, email, pw):
-    # The confirmation email links back to the login page. Add this site to Authentication -> URL Configuration ->
-    # Redirect URLs in Supabase, or the link goes to the Site URL set there instead.
-    status, d = _sb("/signup", {"email": email, "password": pw, "data": {"name": name}}, redirect_to=f"{base_url(request)}/login")
+    # The confirmation email comes back through /auth/callback, which is already an allowed Redirect URL in
+    # Supabase for Google sign in. The callback page then shows the log in page with a confirmation message.
+    status, d = _sb("/signup", {"email": email, "password": pw, "data": {"name": name}}, redirect_to=f"{base_url(request)}/auth/callback")
     code, msg = _sb_error(d)
     if status == 200 and d.get("access_token"):  # "Confirm email" is off in Supabase: logged in straight away
         user = _sb_user(d["user"])
@@ -403,6 +405,55 @@ def _sb_login(request, email, pw, keys):
         raise HTTPException(401, "Wrong email or password.")
     log.error("Supabase login failed: HTTP %s %s %s", status, code, msg)
     raise HTTPException(502, "Could not log in right now. Please try again.")
+
+
+# ---------- forgotten password ----------
+@router.post("/api/auth/forgot")
+async def forgot_password(request: Request):
+    """Ask Supabase to email a link for choosing a new password. The answer is the same whether or not the
+    email has an account, so this cannot be used to find out who is registered."""
+    if not SUPABASE: raise HTTPException(501, "Password reset needs Supabase, which is not set up on this server.")
+    d = await _json_body(request)
+    email = str(d.get("email", "")).strip().lower()
+    if len(email) > 254 or not EMAIL_RE.match(email): raise HTTPException(400, "Please enter a valid email address.")
+    keys = ("forgot:" + email, "ip:forgot:" + _ip(request))
+    if _too_many(*keys): raise HTTPException(429, "Too many reset requests. Please wait 15 minutes and try again.")
+    _record_fail(*keys)  # every request counts toward the limit
+    status, r = _sb("/recover", {"email": email}, redirect_to=f"{base_url(request)}/auth/callback")
+    code, msg = _sb_error(r)
+    if status == 429 or code == "over_email_send_rate_limit":
+        raise HTTPException(429, "Too many emails were sent recently. Please try again in an hour.")
+    if status >= 400 and status != 404:
+        log.error("Supabase password recovery failed: HTTP %s %s %s", status, code, msg)
+        raise HTTPException(502, "The reset email could not be sent right now. Please try again later.")
+    return {"ok": True, "message": f"If {email} has an account, a link to choose a new password is on its way. Check your inbox and spam folder."}
+
+
+@router.post("/api/auth/reset")
+async def reset_password(request: Request):
+    """Called by /reset-password with the session from the email link and the new password."""
+    if not SUPABASE: raise HTTPException(501, "Password reset needs Supabase, which is not set up on this server.")
+    d = await _json_body(request)
+    token, pw = str(d.get("access_token", "")), str(d.get("password", ""))
+    if not token or len(token) > 8192: raise HTTPException(400, "This reset link is incomplete. Please request a new one.")
+    if len(pw) < MIN_PW: raise HTTPException(400, f"The password must be at least {MIN_PW} characters long.")
+    if len(pw) > MAX_PW: raise HTTPException(400, f"The password can be at most {MAX_PW} characters long.")
+    status, u = _sb("/user", {"password": pw}, token=token, method="PUT")
+    code, msg = _sb_error(u)
+    if status == 401 or code in ("bad_jwt", "session_not_found", "session_expired"):
+        raise HTTPException(401, "This reset link has expired. Please request a new one.")
+    if code == "same_password": raise HTTPException(400, "The new password must be different from the old one.")
+    if status != 200 or not u.get("id"):
+        if status < 500 and msg: raise HTTPException(400, msg)
+        log.error("Supabase password reset failed: HTTP %s %s %s", status, code, msg)
+        raise HTTPException(502, "The password could not be changed right now. Please try again.")
+    try: _sb("/logout", {}, token=token, scope="others")  # whoever knew the old password is signed out
+    except HTTPException: pass
+    rt = str(d.get("refresh_token") or "")[:512] or None
+    exp = d.get("expires_at") if isinstance(d.get("expires_at"), int) else 0
+    tokens = {"at": token, "rt": rt, "ae": min(exp or 0, int(time.time()) + 3600) or int(time.time()) + 600} if rt else {}
+    user = _sb_user(u)
+    return _start_session(JSONResponse({"user": _public({**user, "via": "email"})}), request, user, "email", tokens)
 
 
 @router.post("/api/auth/logout")

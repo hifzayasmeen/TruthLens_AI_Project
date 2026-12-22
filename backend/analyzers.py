@@ -7,10 +7,18 @@ Each analyze_* function returns a dict with:
   metadata  {label: value} facts read from the file
 plus optional extras: heatmap (base64 PNG), timeline (video), highlights (text/code).
 """
-import io, os, re, json, base64, zipfile, html as htmlmod, importlib.util
+import io, os, re, json, base64, logging, zipfile, warnings, html as htmlmod, importlib.util
 import numpy as np
 import models
-from PIL import Image, ImageChops, features
+from PIL import Image, ImageChops, UnidentifiedImageError, features
+
+log = logging.getLogger("uvicorn.error")
+logging.getLogger("pypdf").setLevel(logging.ERROR)  # damaged PDFs are reported to the user as InputError
+
+# Images above this many pixels are refused before they are decoded. A small PNG can describe a huge
+# canvas, and decoding it would use gigabytes of memory (a decompression bomb).
+MAX_PIXELS = int(os.getenv("MAX_IMAGE_PIXELS", "40000000"))
+Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 
 try:  # optional HEIC/HEIF support for iPhone photos
     import pillow_heif; pillow_heif.register_heif_opener(); _HEIF = True
@@ -128,7 +136,9 @@ def scan_marks(path, extra_text=""):
 # ---------------------------------------------------------------- images
 def ela_map(img, q=90):
     rgb = img.convert("RGB"); b = io.BytesIO(); rgb.save(b, "JPEG", quality=q); b.seek(0)
-    return np.asarray(ImageChops.difference(rgb, Image.open(b))).astype(float).mean(2)
+    diff = np.asarray(ImageChops.difference(rgb, Image.open(b)))
+    # Channel mean without a float64 copy of the whole image: uint16 sum, then float32
+    return diff.sum(2, dtype=np.uint16).astype(np.float32) / 3
 
 
 def overlay(img, a):
@@ -155,7 +165,8 @@ def hf_score(img):
             l = o["label"].lower()
             if "fake" in l or "ai" in l: return o["score"] * 100
             if "real" in l: return 100 - o["score"] * 100
-    except Exception:
+    except Exception as e:  # optional model: the forensic checks still give a result without it
+        log.warning("Vision Transformer skipped: %s", e)
         return None
 
 
@@ -188,11 +199,28 @@ def image_metadata(img, ex):
     return m
 
 
+def open_image(path):
+    """Open and fully decode an image, or raise InputError with a message for the user."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            img = Image.open(path)
+            if img.width * img.height > MAX_PIXELS:
+                raise InputError(f"This image is {img.width} x {img.height} pixels. The limit is {MAX_PIXELS // 1_000_000} megapixels.")
+            img.seek(0)
+            img.load()
+    except InputError: raise
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+        raise InputError(f"This image is too large to analyse. The limit is {MAX_PIXELS // 1_000_000} megapixels.")
+    except UnidentifiedImageError:
+        raise InputError("This file is not a readable image. It may be damaged or saved with the wrong file extension.")
+    except (OSError, SyntaxError, ValueError, EOFError) as e:
+        raise InputError(f"This image is damaged or incomplete and cannot be read ({str(e)[:80]}).")
+    return img
+
+
 def analyze_image(path, name=""):
-    img = Image.open(path)
-    try: img.seek(0)
-    except Exception: pass
-    img.load()
+    img = open_image(path)
     f, meta = [], 0
     ex = img.getexif()
     info_txt = " ".join(v if isinstance(v, str) else v.decode("latin-1", "ignore") if isinstance(v, bytes) else ""
@@ -284,7 +312,9 @@ def analyze_video(path, name=""):
     else:
         f.append("No clear face found, so the face swap check was skipped"); s = .6 * img_s + .4 * flick
     try: ls = lip_sync(path)
-    except Exception: ls = None
+    except InputError: ls = None  # no decodable audio track
+    except Exception as e:
+        log.warning("Lip sync check skipped: %s", e); ls = None
     if ls:
         f.append(f"Lip sync: mouth movement and audio correlation is {ls[0]:.2f} (mismatch {ls[1]:.0f}/100)")
         signals.append(sig("Lip sync", ls[1], "Mouth movement compared with speech loudness")); s = .8 * s + .2 * ls[1]
@@ -338,8 +368,17 @@ def audio_lib():
 
 def analyze_audio(path, name=""):
     librosa = audio_lib()
-    y, sr = librosa.load(path, sr=16000, duration=30)
+    try:
+        with warnings.catch_warnings():  # librosa warns before its fallback decoder: the outcome is handled below
+            warnings.simplefilter("ignore", UserWarning); warnings.simplefilter("ignore", FutureWarning)
+            y, sr = librosa.load(path, sr=16000, duration=30)
+    except InputError: raise
+    except Exception as e:
+        log.info("Audio decode failed for %s: %s", name, e)
+        raise InputError("This audio file could not be decoded. It may be damaged. Try a WAV, FLAC, OGG or MP3 file.")
     if len(y) < sr: raise InputError("The audio is shorter than one second, which is too short to analyse.")
+    if not np.isfinite(y).all() or float(np.max(np.abs(y))) < 1e-3:
+        raise InputError("The audio is silent, so there is no voice to analyse.")
     S = np.abs(librosa.stft(y)); fr = librosa.fft_frequencies(sr=sr)
     hi = S[fr > 4000].sum() / (S.sum() + 1e-9)
     f0 = librosa.yin(y, fmin=70, fmax=400, sr=sr); rms = librosa.feature.rms(y=y)[0]
@@ -382,10 +421,17 @@ def read_text_file(path, name=""):
             from pypdf import PdfReader
         except ImportError:
             raise InputError("PDF support needs the pypdf package. Run: pip install pypdf")
-        r = PdfReader(path)
-        text = "\n\n".join((p.extract_text() or "") for p in r.pages[:40])
-        meta = {"Pages": str(len(r.pages))}
-        d = r.metadata or {}
+        from pypdf.errors import PyPdfError
+        try:
+            r = PdfReader(path)
+            if r.is_encrypted: raise InputError("This PDF is password protected. Remove the password and upload it again.")
+            text = "\n\n".join((p.extract_text() or "") for p in r.pages[:40])
+            meta = {"Pages": str(len(r.pages))}
+            d = r.metadata or {}
+        except InputError: raise
+        except (PyPdfError, OSError, ValueError, KeyError, TypeError) as e:
+            log.info("PDF read failed for %s: %s", name, e)
+            raise InputError("This PDF is damaged or incomplete and cannot be read.")
         for k, label in (("/Producer", "PDF producer"), ("/Creator", "PDF creator"), ("/Author", "Author")):
             if d.get(k): meta[label] = _clean(d[k])
         if not text.strip(): raise InputError("This PDF has no selectable text (it may be scanned images).")
@@ -476,7 +522,8 @@ def text_model_score(text):
         l = o["label"].lower()
         if "human" in l or "real" in l or l == "label_0": return 100 - o["score"] * 100
         return o["score"] * 100
-    except Exception:
+    except Exception as e:  # optional model: the text checks still give a result without it
+        log.warning("RoBERTa text detector skipped: %s", e)
         return None
 
 

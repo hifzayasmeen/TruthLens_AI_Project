@@ -7,7 +7,7 @@
 <meta name="description" content="Log in to your TruthLens AI account.">
 <meta name="theme-color" content="#f6dfe3">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css?v=8">
+<link rel="stylesheet" href="/assets/site.css?v=9">
 </head>
 <body>
 <header class="top">
@@ -47,7 +47,7 @@
             <div class="input-wrap"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#mail"/></svg><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254"></div>
           </div>
           <div class="row">
-            <label class="field" for="password">Password</label>
+            <label class="field" for="password">Password <small><a class="forgot" href="/reset-password" data-keep-email>Forgot password?</a></small></label>
             <div class="input-wrap"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#lock"/></svg><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required minlength="8" maxlength="256"><button class="peek" type="button" aria-label="Show password" aria-controls="password"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#eye"/></svg></button></div>
           </div>
           <button class="btn" type="submit"><span>Log in</span> <svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#arrow"/></svg></button>
@@ -84,6 +84,6 @@
 <script src="/assets/site.js?v=7"></script>
 <script src="/assets/vendor/supabase.min.js?v=2.121.0"></script>
 <script src="/assets/supabase.js?v=1"></script>
-<script src="/assets/auth.js?v=8"></script>
+<script src="/assets/auth.js?v=9"></script>
 </body>
 </html>

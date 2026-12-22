@@ -32,7 +32,12 @@
     try { d = JSON.parse(raw); } catch (e) {}
     if (!r.ok || d.fake === undefined) {
       const detail = Array.isArray(d.detail) ? d.detail.map(x => x.msg).join('. ') : d.detail;
-      throw new Error(detail || `The server did not return a result (status ${r.status}). Check the terminal running the server.`);
+      // Errors from the hosting platform come without our JSON, so explain the common ones here
+      const fallback = r.status === 413 ? 'This file is too large for the server. Try a smaller file.'
+        : r.status === 504 ? 'The check took too long and was stopped. Try a smaller or shorter file.'
+        : r.ok ? 'The server answered without a result. Please try again.'
+        : `The server could not finish the check (status ${r.status}). Please try again.`;
+      throw new Error(detail || fallback);
     }
     return d;
   }

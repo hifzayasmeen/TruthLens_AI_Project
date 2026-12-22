@@ -1,4 +1,4 @@
-/* TruthLens AI: log in and sign up pages, and the /auth/callback page after Google */
+/* TruthLens AI: log in, sign up and reset password pages, and the /auth/callback page */
 (function () {
   var params = new URLSearchParams(location.search);
   var NEXT_KEY = 'tl_next';  // where to go after Google, kept while the browser visits Google
@@ -12,6 +12,10 @@
 
   // Supabase sends the browser back to /auth/callback?code=... after Google
   function finishGoogle(box) {
+    // Links from Supabase emails also land here: send them to the page that handles them
+    var type = new URLSearchParams(location.hash.slice(1)).get('type');
+    if (type === 'recovery') return location.replace('/reset-password' + location.hash);
+    if (type === 'signup' || type === 'email' || type === 'invite') return location.replace('/login' + location.hash);
     var title = box.querySelector('[data-title]');
     var text = box.querySelector('[data-text]');
     var hash = new URLSearchParams(location.hash.slice(1));
@@ -67,9 +71,91 @@
     return Math.max(1, Math.min(4, s));
   }
 
+  // Message box: red for problems and green when `ok` is true
+  function say(box, msg, ok) {
+    box.querySelector('span').textContent = msg || '';
+    box.classList.toggle('ok', !!ok);
+    box.setAttribute('role', ok ? 'status' : 'alert');
+    box.querySelector('use').setAttribute('href', '/assets/icons.svg#' + (ok ? 'check' : 'alert'));
+    box.hidden = !msg;
+  }
+
+  function postJSON(url, body) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) throw new Error(d.detail || 'Something went wrong (status ' + r.status + '). Please try again.');
+          return d;
+        });
+      }, function () { throw new Error('Could not reach the server. Please check your connection.'); });
+  }
+
+  function peekButtons(root) {
+    root.querySelectorAll('.peek').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var input = document.getElementById(b.getAttribute('aria-controls'));
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        b.querySelector('use').setAttribute('href', '/assets/icons.svg#' + (show ? 'eye-off' : 'eye'));
+        input.focus();
+      });
+    });
+  }
+
+  // /reset-password: ask for a link by email, or choose the new password after opening the link
+  function resetPage() {
+    var hash = new URLSearchParams(location.hash.slice(1));
+    var ask = document.getElementById('reset-request');
+    var choose = document.getElementById('reset-new');
+    history.replaceState(null, '', location.pathname);  // the link's tokens should not stay in the address bar
+
+    if (hash.get('error_description')) say(ask.querySelector('.error'), hash.get('error_description') + '. Please request a new link.');
+    if (hash.get('type') === 'recovery' && hash.get('access_token')) {
+      ask.hidden = true; choose.hidden = false;
+      document.getElementById('reset-title').textContent = 'Choose a new password';
+      document.getElementById('reset-lede').textContent = 'Your link is confirmed. Pick a new password for your account.';
+      var pw = document.getElementById('password'), again = document.getElementById('password-again');
+      var meter = document.getElementById('strength');
+      pw.addEventListener('input', function () { meter.setAttribute('data-score', strength(pw.value)); });
+      peekButtons(choose);
+      pw.focus();
+      choose.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var box = choose.querySelector('.error'), btn = choose.querySelector('button[type="submit"]');
+        if (pw.value.length < 8) return say(box, 'The password must be at least 8 characters long.');
+        if (pw.value !== again.value) return say(box, 'The two passwords do not match.');
+        say(box, ''); btn.disabled = true;
+        postJSON('/api/auth/reset', { access_token: hash.get('access_token'), refresh_token: hash.get('refresh_token'),
+          expires_at: parseInt(hash.get('expires_at'), 10) || 0, password: pw.value })
+          .then(function () {
+            say(box, 'Your password is changed and you are logged in. Taking you to your profile.', true);
+            setTimeout(function () { location.replace('/profile'); }, 1500);
+          })
+          .catch(function (err) { btn.disabled = false; say(box, err.message); });
+      });
+      return;
+    }
+
+    var email = document.getElementById('reset-email');
+    email.value = params.get('email') || '';
+    ask.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var box = ask.querySelector('.error'), btn = ask.querySelector('button[type="submit"]');
+      var value = email.value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(value)) return say(box, 'Please enter a valid email address.');
+      say(box, ''); btn.disabled = true;
+      postJSON('/api/auth/forgot', { email: value })
+        .then(function (d) { say(box, d.message, true); })
+        .catch(function (err) { say(box, err.message); })
+        .then(function () { btn.disabled = false; });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var callback = document.getElementById('auth-callback');
     if (callback) return finishGoogle(callback);
+    if (document.getElementById('reset-box')) return resetPage();
     var form = document.getElementById('auth-form');
     if (!form) return;
     var mode = form.getAttribute('data-mode');
@@ -110,6 +196,12 @@
     });
     document.querySelectorAll('[data-keep-next]').forEach(function (a) {
       if (params.get('next')) a.href += '?next=' + encodeURIComponent(next);
+    });
+    document.querySelectorAll('[data-keep-email]').forEach(function (a) {
+      a.addEventListener('click', function () {
+        var v = f.email.value.trim();
+        a.href = '/reset-password' + (v ? '?email=' + encodeURIComponent(v) : '');
+      });
     });
 
     // Google through Supabase: the button opens Google and Supabase brings the browser back to /auth/callback.

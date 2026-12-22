@@ -5,6 +5,7 @@ from pathlib import Path
 import requests
 from fastapi import FastAPI, UploadFile, File, HTTPException, Form, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, Response, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -20,6 +21,20 @@ app = FastAPI(title="TruthLens AI")
 app.mount("/assets", StaticFiles(directory=FRONT / "assets"), name="assets")
 app.include_router(auth.router)  # /login and /signup APIs, Google sign in
 app.include_router(profile.router)  # profile settings and each user's saved history
+
+
+@app.exception_handler(RequestValidationError)
+async def bad_request(request: Request, exc: RequestValidationError):
+    """A missing or wrong form field, as one readable sentence instead of FastAPI's list."""
+    fields = sorted({str(e["loc"][-1]) for e in exc.errors() if e.get("loc")})
+    return JSONResponse({"detail": "Missing or invalid field: " + ", ".join(fields) if fields else "Invalid request."}, status_code=422)
+
+
+@app.exception_handler(Exception)
+async def server_error(request: Request, exc: Exception):
+    """Any bug that escapes a route still answers in JSON, and the traceback goes to the server log."""
+    log.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse({"detail": "Something went wrong on the server. Please try again."}, status_code=500)
 
 # Vercel sets VERCEL=1. Its functions accept request bodies up to 4.5 MB, so uploads are capped at 4 MB there.
 ON_VERCEL = bool(os.getenv("VERCEL"))
@@ -99,9 +114,13 @@ def run(path, name):
     t0 = time.time()
     try: res = A.ANALYZERS[kind](path, name)
     except A.InputError as e: raise HTTPException(400, str(e))
+    except MemoryError:
+        log.exception("Out of memory while analysing %s", name)
+        raise HTTPException(413, "This file is too large to analyse on this server. Try a smaller or shorter file.")
     except Exception:
-        log.exception("Analysis failed for %s", name)  # details stay in the server console
-        raise HTTPException(422, "Could not analyse this file. It may be damaged or in an unsupported format.")
+        # Unreadable files are reported by the analyzers as InputError, so anything here is a server side fault
+        log.exception("Analysis failed for %s", name)
+        raise HTTPException(500, "The analysis failed on the server. Please try again or use another file.")
     return finish(res, kind, name, t0, sha256_file(path), os.path.getsize(path))
 
 
@@ -149,7 +168,7 @@ def check_host(url):
     try: infos = socket.getaddrinfo(u.hostname, None)
     except (OSError, UnicodeError): raise HTTPException(400, "Could not resolve the link's host")
     for i in infos:
-        ip = ipaddress.ip_address(i[4][0])
+        ip = ipaddress.ip_address(i[4][0].split("%")[0])  # drop an IPv6 zone such as %eth0
         if getattr(ip, "ipv4_mapped", None): ip = ip.ipv4_mapped
         if not ip.is_global: raise HTTPException(400, "Private addresses are blocked")
     return u
@@ -218,6 +237,9 @@ def analyze_url(request: Request, response: Response, url: str = Form(...)):
 
 def check_url(url):
     url = url.strip()
+    if not url: raise HTTPException(400, "Please paste a link.")
+    if re.match(r"(?i)^[a-z][a-z0-9+.\-]*:(?!\d)", url) and not re.match(r"(?i)^https?://", url):
+        raise HTTPException(400, "Only http and https links can be checked.")
     if not re.match(r"(?i)^https?://", url): url = "https://" + url
     u = check_host(url)
     ext = os.path.splitext(u.path)[1].lower()
@@ -242,9 +264,14 @@ def check_url(url):
             else:
                 r.close(); path, name, tmpdir = social(url)
     except HTTPException: raise
+    except requests.Timeout:
+        raise HTTPException(504, "The link took too long to respond. Try again later or upload the file instead.")
+    except requests.RequestException as e:
+        log.warning("Download failed for %s: %s", url, e)
+        raise HTTPException(502, "The link could not be downloaded. Check the link, or download the file and upload it instead.")
     except Exception:
         log.exception("Download failed for %s", url)
-        raise HTTPException(400, "Download failed. Check the link, or download the file and upload it instead.")
+        raise HTTPException(500, "Download failed on the server. Download the file and upload it instead.")
     try: return run(path, name)
     finally:
         rm(path)
@@ -284,7 +311,8 @@ async def post_report(request: Request):
         raise HTTPException(400, "Invalid result data")
     try:
         return await run_in_threadpool(pdf_response, res)
-    except Exception:
+    except (KeyError, TypeError, ValueError, AttributeError, OSError) as e:  # fields of the wrong shape sent by the browser
+        log.warning("Report from posted result failed: %r", e)
         raise HTTPException(400, "Could not build a report from this result")
 
 
@@ -306,16 +334,11 @@ def page(fname):
 
 # Page order: Home (about the site), How it works, Analyze (the tool), then the account pages
 for route, fname in (("/", "index.html"), ("/how-it-works", "how-it-works.html"), ("/analyze", "analyze.html"),
-                     ("/login", "login.html"), ("/signup", "signup.html"), ("/profile", "profile.html")):
+                     ("/login", "login.html"), ("/signup", "signup.html"), ("/profile", "profile.html"),
+                     ("/reset-password", "reset-password.html")):
     app.add_api_route(route, page(fname), methods=["GET"], include_in_schema=False)
     # the same page also answers at its file name, e.g. /analyze.html
     app.add_api_route("/" + fname, page(fname), methods=["GET"], include_in_schema=False)
 app.add_api_route("/about", lambda: RedirectResponse("/", status_code=301), methods=["GET"], include_in_schema=False)
 app.add_api_route("/favicon.ico", lambda: FileResponse(FRONT / "assets" / "favicon.svg", media_type="image/svg+xml"),
                   methods=["GET"], include_in_schema=False)
-
-
-@app.exception_handler(Exception)
-async def _err(request, exc):
-    log.error("Unhandled error on %s", request.url.path, exc_info=exc)
-    return JSONResponse({"detail": "Internal server error. Check the server console for details."}, status_code=500)

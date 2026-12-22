@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f6dfe3">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css?v=8">
+<link rel="stylesheet" href="/assets/site.css?v=9">
 </head>
 <body>
 <header class="top">
@@ -30,14 +30,25 @@
     <div class="wrap">
       <p class="eyebrow"><svg class="i sm" aria-hidden="true"><use href="/assets/icons.svg#user"/></svg> Your account</p>
       <h1>Profile settings</h1>
-      <p class="lede">Update your details and manage the checks saved to your account.</p>
+      <p class="lede">Update your details and photo, manage your password and see the checks saved to your account.</p>
     </div>
   </section>
   <section class="block tool">
     <div class="wrap profile" id="profile" hidden>
-      <div class="card pad-lg">
+
+      <div class="card pad-lg" id="details">
         <div class="card-head"><h3><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#user"/></svg> Your details</h3><small id="p-via"></small></div>
-        <div class="profile-who"><span class="pic big" id="p-pic" aria-hidden="true"></span><div><b id="p-name"></b><span id="p-email"></span></div></div>
+        <div class="profile-who">
+          <span class="pic big" id="p-pic" aria-hidden="true"></span>
+          <div><b id="p-name"></b><span id="p-email"></span><span class="since" id="p-since"></span></div>
+        </div>
+        <div class="photo-actions">
+          <label class="btn ghost small" for="p-photo" tabindex="0"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#upload"/></svg> Change photo</label>
+          <input id="p-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          <button class="btn ghost small" id="p-photo-remove" type="button" hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#close"/></svg> Remove photo</button>
+          <span class="muted small-note">JPG, PNG or WEBP. It is cropped to a square.</span>
+        </div>
+        <div class="error" id="photo-msg" role="alert" hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg><span></span></div>
         <form class="auth-form" id="name-form" novalidate>
           <div class="error" role="alert" hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg><span></span></div>
           <div class="row">
@@ -52,9 +63,9 @@
         </form>
       </div>
 
-      <div class="card pad-lg" id="pw-card" hidden>
+      <div class="card pad-lg" id="password-card">
         <div class="card-head"><h3><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#lock"/></svg> Password</h3></div>
-        <form class="auth-form" id="pw-form" novalidate>
+        <form class="auth-form" id="pw-form" novalidate hidden>
           <div class="error" role="alert" hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg><span></span></div>
           <div class="row">
             <label class="field" for="pw-current">Current password</label>
@@ -71,10 +82,21 @@
           <button class="btn" type="submit"><span>Change password</span></button>
           <p class="hint">Changing your password signs you out on your other devices.</p>
         </form>
+        <div class="opt" id="pw-link">
+          <div><b id="pw-link-title">Forgot your current password?</b><span id="pw-link-text">We can email you a link to choose a new one.</span></div>
+          <button class="btn ghost small" id="pw-link-btn" type="button">Email me a reset link</button>
+        </div>
+        <div class="error" id="pw-link-msg" role="status" hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg><span></span></div>
       </div>
 
       <div class="card pad-lg" id="history">
         <div class="card-head"><h3><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#history"/></svg> Your history</h3><button class="btn ghost small" id="h-clear" type="button" hidden>Delete all</button></div>
+        <div class="stats" id="h-stats" hidden>
+          <div><b id="st-total">0</b><span>Checks saved</span></div>
+          <div class="real"><b id="st-real">0</b><span>Likely real</span></div>
+          <div class="mixed"><b id="st-mixed">0</b><span>Unclear</span></div>
+          <div class="fake"><b id="st-fake">0</b><span>Likely fake or AI</span></div>
+        </div>
         <div class="error" id="h-msg" role="alert" hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg><span></span></div>
         <div class="empty" id="h-empty"><div class="tile"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#history"/></svg></div><b style="color: var(--ink)">Loading your history</b><span>One moment please.</span></div>
         <div class="scroll-x" id="h-wrap" hidden><table class="plain history">
@@ -82,6 +104,23 @@
           <tbody id="h-rows"></tbody>
         </table></div>
         <p class="hint"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#shield"/></svg> Only you can see these results. They are stored in your account and every request is checked against your login.</p>
+      </div>
+
+      <div class="card pad-lg" id="privacy">
+        <div class="card-head"><h3><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#shield"/></svg> Privacy and account</h3></div>
+        <div class="opt">
+          <div><b>Download my data</b><span>Your account details and every saved check in one JSON file.</span></div>
+          <button class="btn ghost small" id="a-export" type="button"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#download"/></svg> Download</button>
+        </div>
+        <div class="opt">
+          <div><b>Sign out of all devices</b><span>Ends every session of your account, including this one.</span></div>
+          <button class="btn ghost small" id="a-signout" type="button"><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#logout"/></svg> Sign out everywhere</button>
+        </div>
+        <div class="opt danger">
+          <div><b>Delete account</b><span>Removes your account, photo and history for good. This cannot be undone.</span></div>
+          <button class="btn ghost small" id="a-delete" type="button">Delete account</button>
+        </div>
+        <div class="error" id="a-msg" role="alert" hidden><svg class="i" aria-hidden="true"><use href="/assets/icons.svg#alert"/></svg><span></span></div>
       </div>
     </div>
   </section>
@@ -110,6 +149,6 @@
   </div>
 </footer>
 <script src="/assets/site.js?v=7"></script>
-<script src="/assets/profile.js?v=1"></script>
+<script src="/assets/profile.js?v=2"></script>
 </body>
 </html>
