@@ -1,11 +1,61 @@
-/* TruthLens AI: log in and sign up pages */
+/* TruthLens AI: log in and sign up pages, and the /auth/callback page after Google */
 (function () {
   var params = new URLSearchParams(location.search);
+  var NEXT_KEY = 'tl_next';  // where to go after Google, kept while the browser visits Google
 
   // Only return to a page on this site (the server checks this again)
-  function nextPage() {
-    var n = params.get('next') || '';
-    return /^\/(?![\/\\])/.test(n) && !/^\/(login|signup)\b/.test(n) ? n : '/analyze';
+  function safeNext(n) {
+    n = n || '';
+    return /^\/(?![\/\\])/.test(n) && !/^\/(login|signup|auth)\b/.test(n) ? n : '/analyze';
+  }
+  function nextPage() { return safeNext(params.get('next')); }
+
+  // Supabase sends the browser back to /auth/callback?code=... after Google
+  function finishGoogle(box) {
+    var title = box.querySelector('[data-title]');
+    var text = box.querySelector('[data-text]');
+    var hash = new URLSearchParams(location.hash.slice(1));
+    var next = safeNext(sessionStorage.getItem(NEXT_KEY));
+    var sb = null;
+    sessionStorage.removeItem(NEXT_KEY);
+
+    function fail(msg) {
+      box.classList.add('failed');
+      title.textContent = 'Google sign in did not finish';
+      text.textContent = msg;
+      box.querySelector('[data-back]').hidden = false;
+    }
+
+    var err = params.get('error_description') || hash.get('error_description') || params.get('error') || hash.get('error');
+    var code = params.get('code');
+    history.replaceState(null, '', location.pathname);  // keep the code out of the address bar and history
+    if (err) return fail(err.replace(/\+/g, ' ') + '. Please try again.');
+    if (!code) return fail('The sign in link has no code. Please start again from the log in page.');
+
+    window.TruthLens.supabase().then(function (client) {
+      sb = client;
+      return sb.auth.exchangeCodeForSession(code);
+    }).then(function (res) {
+      if (res.error || !res.data || !res.data.session) {
+        throw new Error('The sign in could not be completed. If you opened the link in another browser start again here.');
+      }
+      return fetch('/api/auth/supabase', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ access_token: res.data.session.access_token })
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) throw new Error(d.detail || 'The server could not log you in (status ' + r.status + ').');
+      });
+    }).then(function () {
+      // The site now has its own login cookie so the Supabase copy in this browser is not needed
+      return sb.auth.signOut({ scope: 'local' }).catch(function () {});
+    }).then(function () {
+      location.replace(next);
+    }).catch(function (e) {
+      fail(e.message === 'Failed to fetch' ? 'Could not reach the server. Please check your connection and try again.' : e.message);
+    });
   }
 
   function strength(pw) {
@@ -19,6 +69,8 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    var callback = document.getElementById('auth-callback');
+    if (callback) return finishGoogle(callback);
     var form = document.getElementById('auth-form');
     if (!form) return;
     var mode = form.getAttribute('data-mode');
@@ -29,10 +81,20 @@
     var next = nextPage();
     var f = { name: document.getElementById('name'), email: document.getElementById('email'), password: document.getElementById('password') };
 
-    function showError(msg) {
+    // The same box shows errors, and good news when `ok` is true
+    function showError(msg, ok) {
       errBox.querySelector('span').textContent = msg;
+      errBox.classList.toggle('ok', !!ok);
+      errBox.setAttribute('role', ok ? 'status' : 'alert');
+      errBox.querySelector('use').setAttribute('href', '/assets/icons.svg#' + (ok ? 'check' : 'alert'));
       errBox.hidden = !msg;
     }
+
+    // Back from the confirmation email Supabase sends after sign up (details come in the #fragment)
+    var hash = new URLSearchParams(location.hash.slice(1));
+    if (hash.get('error_description')) showError(hash.get('error_description') + '. Sign up again or log in.');
+    else if (hash.get('type') === 'signup' || hash.get('type') === 'email') showError('Your email is confirmed. Log in below.', true);
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 
     // Already logged in: go straight on
     window.TruthLens.auth.then(function (me) {
@@ -51,7 +113,29 @@
       if (params.get('next')) a.href += '?next=' + encodeURIComponent(next);
     });
 
-    // Errors sent back by the server after a Google / GitHub attempt
+    // Google through Supabase: the button opens Google and Supabase brings the browser back to /auth/callback.
+    // Without Supabase keys on the server the button keeps its /auth/google link.
+    var google = document.querySelector('.oauth-btn[data-provider="google"]');
+    var useSupabase = false;
+    if (window.TruthLens.supabaseReady) window.TruthLens.supabaseReady.then(function (ok) { useSupabase = ok; });
+    if (google) google.addEventListener('click', function (e) {
+      if (!useSupabase || google.classList.contains('off')) return;  // the server explains what is missing
+      e.preventDefault();
+      if (google.getAttribute('aria-disabled') === 'true') return;
+      google.setAttribute('aria-disabled', 'true');
+      showError('');
+      sessionStorage.setItem(NEXT_KEY, next);
+      window.TruthLens.supabase().then(function (sb) {
+        return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + '/auth/callback' } });
+      }).then(function (res) {
+        if (res && res.error) throw res.error;
+      }).catch(function (err) {
+        google.removeAttribute('aria-disabled');
+        showError('Could not open Google sign in. ' + (err && err.message ? err.message : 'Please try again.'));
+      });
+    });
+
+    // Errors sent back by the server after a Google attempt
     if (params.get('error')) {
       showError(params.get('error'));
       params.delete('error');
@@ -94,6 +178,13 @@
           if (!r.ok) {
             var detail = Array.isArray(d.detail) ? d.detail.map(function (x) { return x.msg; }).join('. ') : d.detail;
             throw new Error(detail || 'Something went wrong (status ' + r.status + '). Please try again.');
+          }
+          if (d.confirm) {  // the account needs its email confirmed before the first log in
+            showError(d.message, true);
+            form.reset();
+            submit.disabled = false;
+            submitLabel.textContent = label;
+            return;
           }
           location.replace(next);
         });

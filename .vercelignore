@@ -1,0 +1,11 @@
+# Vercel installs the slim dependency list from pyproject.toml.
+# requirements.txt (with PyTorch, Transformers, librosa) is for local use and is too large for a Vercel function.
+requirements.txt
+run.bat
+venv/
+.venv/
+weights/
+data/
+.env*
+.vercel/
+__pycache__/

@@ -18,7 +18,7 @@ FRONT = ROOT / "frontend"
 log = logging.getLogger("uvicorn.error")
 app = FastAPI(title="TruthLens AI")
 app.mount("/assets", StaticFiles(directory=FRONT / "assets"), name="assets")
-app.include_router(auth.router)  # /login and /signup APIs, Google and GitHub sign in
+app.include_router(auth.router)  # /login and /signup APIs, Google sign in
 
 # Vercel sets VERCEL=1. Its functions accept request bodies up to 4.5 MB, so uploads are capped at 4 MB there.
 ON_VERCEL = bool(os.getenv("VERCEL"))

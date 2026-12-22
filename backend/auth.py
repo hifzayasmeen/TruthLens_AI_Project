@@ -1,6 +1,9 @@
-"""Accounts: sign up and log in with email and password, or with Google / GitHub through OAuth 2.0.
+"""Accounts: sign up and log in with email and password, or with Google through OAuth 2.0.
 
-- Users are stored in a SQLite file (DATABASE_PATH, default data/truthlens.db).
+- With SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY set, accounts live in Supabase Auth. Google sign in then runs in
+  the browser with supabase.auth.signInWithOAuth, and /auth/callback hands the session to POST /api/auth/supabase.
+- Without Supabase, users are stored in a SQLite file (DATABASE_PATH, default data/truthlens.db) and Google sign in
+  uses GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET directly through /auth/google.
 - The login session is an HttpOnly cookie signed with HMAC-SHA256 (SECRET_KEY), so no extra packages are needed.
 - OAuth uses the authorization code flow with a `state` value and PKCE, both kept in a short lived signed cookie.
 
@@ -12,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import requests
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("uvicorn.error")
@@ -52,9 +55,6 @@ PROVIDERS = {
     "google": {"name": "Google", "scope": "openid email profile",
                "authorize": "https://accounts.google.com/o/oauth2/v2/auth",
                "token": "https://oauth2.googleapis.com/token"},
-    "github": {"name": "GitHub", "scope": "read:user user:email",
-               "authorize": "https://github.com/login/oauth/authorize",
-               "token": "https://github.com/login/oauth/access_token"},
 }
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 MIN_PW, MAX_PW = 8, 256
@@ -66,7 +66,56 @@ def creds(provider):
     return os.getenv(f"{p}_CLIENT_ID", "").strip(), os.getenv(f"{p}_CLIENT_SECRET", "").strip()
 
 
-def enabled(provider): return all(creds(provider))
+def enabled(provider): return sb_provider(provider) if SUPABASE else all(creds(provider))
+
+
+# ---------- Supabase Auth ----------
+SB_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SB_KEY = (os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY") or "").strip()
+SUPABASE = bool(SB_URL and SB_KEY)
+_sb_settings, _sb_settings_at = {}, 0.0
+
+
+def _sb(path, body, **params):
+    """POST to the Supabase Auth API. Returns (HTTP status, JSON body as a dict)."""
+    try:
+        r = requests.post(f"{SB_URL}/auth/v1{path}", params=params, json=body, timeout=15,
+                          headers={"apikey": SB_KEY, "Content-Type": "application/json"})
+    except requests.RequestException:
+        log.exception("Supabase Auth could not be reached")
+        raise HTTPException(503, "The account service could not be reached. Please try again in a moment.")
+    try: d = r.json()
+    except ValueError: d = {}
+    return r.status_code, d if isinstance(d, dict) else {}
+
+
+def _sb_error(d):
+    """Supabase Auth errors come as {error_code, msg} or, from older endpoints, {error, error_description}."""
+    return (d.get("error_code") or d.get("error") or ""), (d.get("msg") or d.get("error_description") or d.get("message") or "")
+
+
+def sb_provider(provider):
+    """True when Supabase is set up and this provider is turned on in its dashboard (checked every 5 minutes)."""
+    global _sb_settings, _sb_settings_at
+    if not SUPABASE: return False
+    if time.time() - _sb_settings_at > 300:
+        try:
+            r = requests.get(f"{SB_URL}/auth/v1/settings", headers={"apikey": SB_KEY}, timeout=5)
+            _sb_settings = r.json().get("external", {}) if r.ok else {}
+            _sb_settings_at = time.time()
+        except (requests.RequestException, ValueError, AttributeError):
+            _sb_settings, _sb_settings_at = {}, time.time() - 240  # try again in a minute
+    return bool(_sb_settings.get(provider))
+
+
+def _sb_user(u):
+    """Turn a Supabase user into the dict kept in the session cookie."""
+    meta = u.get("user_metadata") or {}
+    email = (u.get("email") or meta.get("email") or "").strip().lower() or None
+    name = " ".join(str(meta.get("name") or meta.get("full_name") or meta.get("user_name") or "").split())[:80]
+    avatar = meta.get("avatar_url") or meta.get("picture")
+    return {"id": u["id"], "name": name or (email.split("@")[0] if email else "User"), "email": email,
+            "avatar": avatar if str(avatar or "").startswith("https://") else None}
 
 
 # ---------- database ----------
@@ -87,7 +136,7 @@ def _db():
                             id       INTEGER PRIMARY KEY AUTOINCREMENT,
                             email    TEXT UNIQUE COLLATE NOCASE,   -- NULL when a provider gave no verified email
                             name     TEXT NOT NULL,
-                            password TEXT,                          -- NULL for accounts that only use Google / GitHub
+                            password TEXT,                          -- NULL for accounts that only use Google
                             avatar   TEXT,
                             verified INTEGER NOT NULL DEFAULT 0,    -- 1 once a provider has confirmed the email
                             created  TEXT NOT NULL
@@ -236,12 +285,13 @@ async def signup(request: Request):
     if len(email) > 254 or not EMAIL_RE.match(email): raise HTTPException(400, "Please enter a valid email address.")
     if len(pw) < MIN_PW: raise HTTPException(400, f"The password must be at least {MIN_PW} characters long.")
     if len(pw) > MAX_PW: raise HTTPException(400, f"The password can be at most {MAX_PW} characters long.")
+    if SUPABASE: return _sb_signup(request, name, email, pw)
     pw_hash = hash_password(pw)
     with _db() as con:
         row = con.execute("SELECT password FROM users WHERE email = ?", (email,)).fetchone()
         if row:
             raise HTTPException(409, "An account with this email already exists. Log in instead." if row["password"] else
-                                "This email already has an account that signs in with Google or GitHub. Use that button to log in.")
+                                "This email already has an account that signs in with Google. Use the Google button to log in.")
         cur = con.execute("INSERT INTO users (email, name, password, avatar, verified, created) VALUES (?, ?, ?, NULL, 0, ?)",
                           (email, name, pw_hash, _now()))
         user = {"id": cur.lastrowid, "name": name, "email": email, "avatar": None}
@@ -256,15 +306,54 @@ async def login(request: Request):
     if not email or not pw: raise HTTPException(400, "Please enter your email and password.")
     keys = ("email:" + email, "ip:" + _ip(request))
     if _too_many(*keys): raise HTTPException(429, "Too many failed attempts. Please wait 15 minutes and try again.")
+    if SUPABASE: return _sb_login(request, email, pw, keys)
     with _db() as con:
         row = con.execute("SELECT id, name, email, avatar, password FROM users WHERE email = ?", (email,)).fetchone()
     if row and not row["password"]:
-        raise HTTPException(400, "This account signs in with Google or GitHub. Use one of the buttons above.")
+        raise HTTPException(400, "This account signs in with Google. Use the Google button above.")
     if not check_password(pw, row["password"] if row else _DUMMY_HASH) or not row:
         _record_fail(*keys)
         raise HTTPException(401, "Wrong email or password.")
     user = dict(row)
     return _start_session(JSONResponse({"user": _public(user)}), request, user, "email")
+
+
+def _sb_signup(request, name, email, pw):
+    # The confirmation email links back to the login page. Add this site to Authentication -> URL Configuration ->
+    # Redirect URLs in Supabase, or the link goes to the Site URL set there instead.
+    status, d = _sb("/signup", {"email": email, "password": pw, "data": {"name": name}}, redirect_to=f"{base_url(request)}/login")
+    code, msg = _sb_error(d)
+    if status == 200 and d.get("access_token"):  # "Confirm email" is off in Supabase: logged in straight away
+        user = _sb_user(d["user"])
+        return _start_session(JSONResponse({"user": _public(user)}, status_code=201), request, user, "email")
+    if status == 200 and d.get("id"):
+        if d.get("identities") == []:  # Supabase's answer when the email is already registered and confirmed
+            raise HTTPException(409, "An account with this email already exists. Log in instead.")
+        return JSONResponse({"user": None, "confirm": True,
+                             "message": f"Almost done: we sent a confirmation link to {email}. Open it, then log in."}, status_code=201)
+    if code in ("user_already_exists", "email_exists"):
+        raise HTTPException(409, "An account with this email already exists. Log in instead.")
+    if status == 429 or code == "over_email_send_rate_limit":
+        raise HTTPException(429, "Too many sign ups right now, so the confirmation email could not be sent. Please try again later.")
+    if status < 500 and msg: raise HTTPException(400, msg)
+    log.error("Supabase sign up failed: HTTP %s %s %s", status, code, msg)
+    raise HTTPException(502, "Could not create the account right now. Please try again.")
+
+
+def _sb_login(request, email, pw, keys):
+    status, d = _sb("/token", {"email": email, "password": pw}, grant_type="password")
+    if status == 200 and d.get("user"):
+        user = _sb_user(d["user"])
+        return _start_session(JSONResponse({"user": _public(user)}), request, user, "email")
+    code, msg = _sb_error(d)
+    if code == "email_not_confirmed":
+        raise HTTPException(403, "Please confirm your email first: open the link we sent you when you signed up.")
+    if status == 429: raise HTTPException(429, "Too many attempts. Please wait a few minutes and try again.")
+    if status in (400, 401, 422):
+        _record_fail(*keys)
+        raise HTTPException(401, "Wrong email or password.")
+    log.error("Supabase login failed: HTTP %s %s %s", status, code, msg)
+    raise HTTPException(502, "Could not log in right now. Please try again.")
 
 
 @router.post("/api/auth/logout")
@@ -274,11 +363,45 @@ def logout(request: Request):
     return resp
 
 
-# ---------- OAuth (Google, GitHub) ----------
+# ---------- OAuth (Google) ----------
 def _login_error(msg):
     resp = RedirectResponse("/login?" + urllib.parse.urlencode({"error": msg}), status_code=302)
     resp.delete_cookie(STATE_COOKIE, path="/auth")
     return resp
+
+
+# ---------- Google through Supabase (browser flow) ----------
+@router.get("/api/auth/config")
+def supabase_config():
+    """The public Supabase settings the browser client needs. The publishable key is safe to show."""
+    return {"url": SB_URL, "key": SB_KEY} if SUPABASE else {"url": None, "key": None}
+
+
+@router.post("/api/auth/supabase")
+async def supabase_session(request: Request):
+    """Called by /auth/callback with the Supabase access token. Supabase confirms who it belongs to and the
+    usual login cookie is set, so the rest of the site works the same as for an email login."""
+    if not SUPABASE: raise HTTPException(404, "Supabase is not set up on this server.")
+    d = await _json_body(request)
+    token = str(d.get("access_token", ""))
+    if not token or len(token) > 8192: raise HTTPException(400, "The sign in did not return a session. Please try again.")
+    try:
+        r = requests.get(f"{SB_URL}/auth/v1/user", timeout=15, headers={"apikey": SB_KEY, "Authorization": f"Bearer {token}"})
+        u = r.json() if r.ok else {}
+    except (requests.RequestException, ValueError):
+        log.exception("Supabase Auth could not be reached")
+        raise HTTPException(503, "The account service could not be reached. Please try again in a moment.")
+    if not isinstance(u, dict) or not u.get("id"):
+        raise HTTPException(401, "Your sign in could not be confirmed. Please try again.")
+    user = _sb_user(u)
+    via = "google" if (u.get("app_metadata") or {}).get("provider") == "google" else "email"
+    return _start_session(JSONResponse({"user": _public({**user, "via": via})}), request, user, via)
+
+
+@router.get("/auth/callback", include_in_schema=False)
+def auth_callback_page():
+    # Supabase sends the browser here after Google. The page finishes the sign in with frontend/assets/auth.js
+    return FileResponse(ROOT / "frontend" / "auth-callback.html", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/auth/{provider}")
@@ -286,7 +409,7 @@ def oauth_start(provider: str, request: Request, next: str = DEFAULT_NEXT):
     p = PROVIDERS.get(provider)
     if not p: raise HTTPException(404, "Unknown sign in provider")
     client_id, _ = creds(provider)
-    if not enabled(provider):
+    if not all(creds(provider)):
         return _login_error(f"Sign in with {p['name']} is not set up on this server yet. Use email and password for now.")
     state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
     params = {"client_id": client_id, "redirect_uri": f"{base_url(request)}/auth/{provider}/callback",
@@ -309,17 +432,9 @@ def _profile(provider, code, redirect_uri, verifier):
     access = tok.get("access_token")
     if not access: raise RuntimeError(f"token exchange failed: HTTP {r.status_code} {tok.get('error')} {tok.get('error_description', '')}")
     auth_h = {"Authorization": f"Bearer {access}"}
-    if provider == "google":
-        u = requests.get("https://openidconnect.googleapis.com/v1/userinfo", headers=auth_h, timeout=15).json()
-        return {"id": str(u["sub"]), "name": u.get("name"), "email": u.get("email"),
-                "verified": bool(u.get("email_verified")), "avatar": u.get("picture")}
-    gh = {**auth_h, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
-    u = requests.get("https://api.github.com/user", headers=gh, timeout=15).json()
-    emails = requests.get("https://api.github.com/user/emails", headers=gh, timeout=15).json()
-    emails = [e for e in emails if isinstance(e, dict) and e.get("verified")] if isinstance(emails, list) else []
-    best = next((e for e in emails if e.get("primary")), emails[0] if emails else None)
-    return {"id": str(u["id"]), "name": u.get("name") or u.get("login"), "email": best and best["email"],
-            "verified": bool(best), "avatar": u.get("avatar_url")}
+    u = requests.get("https://openidconnect.googleapis.com/v1/userinfo", headers=auth_h, timeout=15).json()
+    return {"id": str(u["sub"]), "name": u.get("name"), "email": u.get("email"),
+            "verified": bool(u.get("email_verified")), "avatar": u.get("picture")}
 
 
 def _oauth_user(provider, prof):
